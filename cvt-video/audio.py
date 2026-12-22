@@ -32,7 +32,7 @@ for s in out:
     if s['id']=='s1':add(fx,L[0]['t']+.1,growl(1.1,70,190),.22)
     if s['id']=='s2':add(fx,L[0]['t']+.1,growl(1.4,150,175),.2)
     if s['id']=='s5':[add(fx,L[0]['t']+.9+k*.17,thump(),.6) for k in range(4)]
-    if s['id']=='outro':add(fx,s['t']+.1,ding(),.4);add(fx,L[1]['t'],popp(),.5)
+    if s['id']=='outro':add(fx,s['t']+.1,ding(),.4);add(fx,L[0]['t']+.5,popp(),.5)
 bt=60/132/2;riff=[40,40,52,40,43,40,47,45]
 for i in range(int(D/bt)+1):
     x=tt(bt*.9);f=440*2**((riff[i%8]+(5 if (i//16)%4==2 else 0)-69)/12)
