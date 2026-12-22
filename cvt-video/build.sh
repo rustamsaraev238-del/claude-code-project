@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Builds the video: voice and music -> frames -> mp4.
-# Needs ffmpeg, node with playwright, python with piper-tts and numpy.
-# Usage: ./build.sh path/to/ru_RU-dmitri-medium.onnx   (PYTHON=... to pick the interpreter)
-# Voice (CC0): https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/dmitri/medium
+# Needs ffmpeg, node with playwright, python with numpy.
+# Usage: ./build.sh   (PYTHON=... to pick the interpreter)
+# To change the voice-over, replace voice.m4a and the "cut" times in script.json.
 set -euo pipefail
-voice=$(realpath "$1"); cd "$(dirname "$0")"
-"${PYTHON:-python3}" audio.py "$voice"
+cd "$(dirname "$0")"
+"${PYTHON:-python3}" audio.py
 n=$(node -e 'window={};require("./timing.js");console.log(Math.floor(window.TIMING.dur*30))')
 frames=$(mktemp -d); trap 'rm -rf "$frames"' EXIT
 q=$(( (n+3)/4 )); pids=()

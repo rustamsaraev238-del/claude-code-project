@@ -1,18 +1,15 @@
-import json,wave,sys,numpy as np
-from piper import PiperVoice,SynthesisConfig
-V=PiperVoice.load(sys.argv[1]);SR=44100;rng=np.random.default_rng(1)
-def say(t):
-    c=list(V.synthesize(t,SynthesisConfig(length_scale=.9,noise_scale=.6,noise_w_scale=.7)))
-    print(t,'|',' '.join(''.join(p) for p in V.phonemize(t)))
-    a=np.concatenate([x.audio_float_array for x in c]);r=c[0].sample_rate
-    i=np.where(abs(a)>.012)[0];a=a[max(0,i[0]-400):i[-1]+1200]
-    return np.interp(np.arange(0,len(a),r/SR),np.arange(len(a)),a)
+# Cuts the recorded voice-over (voice.m4a) by script.json, adds music and effects, writes audio.wav and timing.js.
+import json,subprocess,wave,numpy as np
+SR=44100;rng=np.random.default_rng(1)
+REC=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','voice.m4a','-af','highpass=f=75,acompressor=threshold=-22dB:ratio=3:attack=8:release=120:makeup=2','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,'<f4').astype(float)
+def take(a,b):
+    x=REC[int(a*SR):int(b*SR)].copy();k=int(.025*SR);x[:k]*=np.linspace(0,1,k);x[-k:]*=np.linspace(1,0,k);return x
 sc=json.load(open('script.json'));t=0;out=[];v=[]
 for s in sc:
-    o=dict(id=s['id'],t=round(t,3),lines=[]);c=t+(.35 if s['id'] in('intro','outro') else .22)
-    for sp,sub in s['lines']:
-        a=say(sp);d=len(a)/SR;v.append((c,a));o['lines'].append(dict(t=round(c,3),d=round(d,3),sub=sub));c+=d+.16
-    t=c+(1.5 if s['id']=='outro' else .32);o['d']=t-o['t'];out.append(o)
+    o=dict(id=s['id'],t=round(t,3),lines=[]);c=t+(.2 if s['id'] in('intro','outro') else .12)
+    for l in s['lines']:
+        a=take(*l['cut']);d=len(a)/SR;v.append((c,a));o['lines'].append(dict(t=round(c,3),d=round(d,3),sub=l['sub']));c+=d+.09
+    t=c+(1.5 if s['id']=='outro' else .2);o['d']=t-o['t'];out.append(o)
 D=t;N=int(D*SR)+SR;vo=np.zeros(N);fx=np.zeros(N);mu=np.zeros(N)
 def add(b,t,a,g=1):
     i=int(t*SR);a=a[:max(0,len(b)-i)];b[i:i+len(a)]+=a*g
@@ -43,6 +40,6 @@ for i in range(int(D/bt)+1):
 env=np.convolve(abs(vo),np.ones(4410)/4410,'same');mu*=.42/(1+env*14)
 m=vo/abs(vo).max()*.9+fx*.5*(1/(1+env*4))+mu*.5
 m=m[:int(D*SR)];k=int(.6*SR);m[-k:]*=np.linspace(1,0,k);m=np.tanh(m*1.1);m*=.89/abs(m).max()
-for n,b in(('audio.wav',m),('voice.wav',vo[:int(D*SR)])):
+for n,b in(('audio.wav',m),):
     w=wave.open(n,'wb');w.setparams((1,2,SR,0,'NONE',''));w.writeframes((np.clip(b,-1,1)*32767).astype('<i2').tobytes());w.close()
 open('timing.js','w').write('window.TIMING='+json.dumps(dict(dur=D,scenes=out),ensure_ascii=False));print('DUR',D)
