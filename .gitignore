@@ -1,0 +1,8 @@
+.env*
+node_modules/
+__pycache__/
+.venv/
+*.onnx
+*.onnx.json
+*.wav
+cvt-video/preview/
