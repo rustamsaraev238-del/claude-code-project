@@ -32,13 +32,13 @@ function night(moon=1){let s=`<rect width="1080" height="1920" fill="url(#sky)"/
  return s+`<path d="M0,1330Q260,1210 560,1290T1080,1260V1920H0Z" fill="#d7e2f8"/>`+fir(60,1420,1.25)+fir(1030,1410,1.35)+`<path d="M0,1500Q300,1400 600,1450T1080,1430V1920H0Z" fill="#f6faff"/><path d="M0,1700Q400,1630 1080,1720V1920H0Z" fill="#e3ecfb"/>`}
 
 // goat, origin between the hooves, ~600 tall. arms: hand points [lx,ly,rx,ry]
-function goat(x,y,s,o={}){const{a=[-150,-190,150,-190],rot=0,open=0,look=0,sq=0}=o;const b=Math.sin(T*7);let q='';
- const arm=(X,Y,sd)=>{const sx=sd*88,sy=-300,mx=(sx+X)/2+sd*34,my=(sy+Y)/2+26;return`<path d="M${sx},${sy}Q${mx},${my} ${X},${Y}" fill="none" stroke="${C.rd}" stroke-width="58" stroke-linecap="round"/><path d="M${sx},${sy}Q${mx},${my} ${X},${Y}" fill="none" stroke="${C.r}" stroke-width="48" stroke-linecap="round"/><circle cx="${X}" cy="${Y}" r="33" fill="${C.c}"/><circle cx="${X+sd*4}" cy="${Y-4}" r="24" fill="${C.br}"/>`};
+function goat(x,y,s,o={}){const{a=[-150,-190,150,-190],rot=0,open=0,look=0,sq=0,c1=C.r,c2=C.rd,sc=C.gr}=o;const b=Math.sin(T*7);let q='';
+ const arm=(X,Y,sd)=>{const sx=sd*88,sy=-300,mx=(sx+X)/2+sd*34,my=(sy+Y)/2+26;return`<path d="M${sx},${sy}Q${mx},${my} ${X},${Y}" fill="none" stroke="${c2}" stroke-width="58" stroke-linecap="round"/><path d="M${sx},${sy}Q${mx},${my} ${X},${Y}" fill="none" stroke="${c1}" stroke-width="48" stroke-linecap="round"/><circle cx="${X}" cy="${Y}" r="33" fill="${C.c}"/><circle cx="${X+sd*4}" cy="${Y-4}" r="24" fill="${C.br}"/>`};
  q+=`<ellipse cx="0" cy="2" rx="150" ry="20" fill="#24406f" opacity=".22"/>`;
  for(const d of[-1,1])q+=`<path d="M${d*48},-120V-30" stroke="${C.cd}" stroke-width="54"/><path d="M${d*48-34},0Q${d*48-34},-40 ${d*48},-42Q${d*48+34},-40 ${d*48+34},0Z" fill="${C.br}"/>`;
- q+=`<path d="M-105,-300C-150,-200 -140,-90 0,-86C140,-90 150,-200 105,-300C70,-350 -70,-350 -105,-300Z" fill="${C.r}"/><path d="M-133,-190Q0,-150 133,-190L131,-150Q0,-108 -131,-150Z" fill="${C.c}"/>`;
+ q+=`<path d="M-105,-300C-150,-200 -140,-90 0,-86C140,-90 150,-200 105,-300C70,-350 -70,-350 -105,-300Z" fill="${c1}"/><path d="M-133,-190Q0,-150 133,-190L131,-150Q0,-108 -131,-150Z" fill="${C.c}"/>`;
  for(let i=-2;i<=2;i++)q+=`<polygon transform="translate(${i*46},${-148-Math.abs(i)*5})" points="${star(15,.4,6)}" fill="${C.gr}"/>`;
- q+=`<path d="M-122,-122Q0,-60 122,-122L112,-98Q0,-48 -112,-98Z" fill="${C.rd}"/>`;
+ q+=`<path d="M-122,-122Q0,-60 122,-122L112,-98Q0,-48 -112,-98Z" fill="${c2}"/>`;
  q+=arm(a[0],a[1],-1)+arm(a[2],a[3],1);
  // head
  let h='';
@@ -51,13 +51,13 @@ function goat(x,y,s,o={}){const{a=[-150,-190,150,-190],rot=0,open=0,look=0,sq=0}
  h+=`<path d="M-84,-88C-60,-190 20,-240 ${98+b*4},-186C70,-180 74,-130 84,-88Z" fill="${C.r}"/><path d="M20,-190Q60,-160 62,-96L84,-88C74,-130 70,-180 98,-186Q60,-212 20,-190Z" fill="${C.rd}"/><circle cx="${106+b*5}" cy="-178" r="27" fill="#fff"/><rect x="-100" y="-114" width="200" height="44" rx="22" fill="#fff"/>`;
  q+=g(`translate(0,-425) rotate(${b*2.5+rot})`,h);
  // scarf
- q+=`<path d="M-84,-322Q0,-276 84,-322L90,-286Q0,-238 -90,-286Z" fill="${C.gr}"/><path d="M34,-284L78,-292L${88+b*6},-196L${46+b*6},-190Z" fill="${C.gr}"/><path d="M38,-262l44,-8M42,-232l44,-8" stroke="${C.g}" stroke-width="9"/>`;
+ q+=`<path d="M-84,-322Q0,-276 84,-322L90,-286Q0,-238 -90,-286Z" fill="${sc}"/><path d="M34,-284L78,-292L${88+b*6},-196L${46+b*6},-190Z" fill="${sc}"/><path d="M38,-262l44,-8M42,-232l44,-8" stroke="${C.g}" stroke-width="9"/>`;
  return g(`translate(${x},${y}) scale(${s*(1+sq)},${s*(1-sq)})`,q)}
 
 function confetti(x,y,t0,n,seed=0,pw=1){const t=T-t0;if(t<0||t>3)return'';let s='';const col=[C.r,C.g,C.gr,'#fff','#5cc3e8'];for(let i=0;i<n;i++){const a=-Math.PI/2+(rnd(i+seed)-.5)*2.1,v=(900+rnd(i+seed+40)*1300)*pw,k=(1-Math.exp(-2.4*t))/2.4,X=x+Math.cos(a)*v*k,Y=y+Math.sin(a)*v*k+330*t*t;s+=`<rect transform="translate(${X.toFixed(1)},${Y.toFixed(1)}) rotate(${(T*400*(rnd(i)-.5)+i*40).toFixed(0)}) scale(1,${Math.cos(T*8+i).toFixed(2)})" x="-13" y="-9" width="26" height="18" rx="${i%3?3:9}" fill="${col[i%5]}"/>`}return s}
 
 const S={};
-S.box=a=>{const op=a+1.05,t=T-op,wob=T<op?Math.sin(T*38)*5*cl((T-a)*1.2)*(Math.sin(T*6)>-.3?1:.2):0,j=T<op?-Math.abs(Math.sin(T*9))*22:0;
+S.box=a=>{const op=M.open,t=T-op,wob=T<op?Math.sin(T*38)*5*1.4:0,j=T<op?-Math.abs(Math.sin(T*9))*22:0;
  let s=night();const X=540,Y=1660,op2=ez(t/.3);
  s+=T>op?glow(X,Y-260,620*op2,.6):'';
  // goat springs out of the box
@@ -68,9 +68,9 @@ S.box=a=>{const op=a+1.05,t=T-op,wob=T<op?Math.sin(T*38)*5*cl((T-a)*1.2)*(Math.s
  s+=g(`translate(${X},${Y+j}) rotate(${wob})`,bx+(T<op?g('translate(0,-280)',lid):''));
  if(t>0&&t<1.6)s+=g(`translate(${X+t*900},${Y-280-1900*t+1500*t*t}) rotate(${t*420})`,lid);
  s+=confetti(X,Y-300,op,80);
- 'ТОЛЯ'.split('').forEach((c,i)=>{const t1=op+.18+i*.1,k=ez((T-t1)/.45);if(T<t1)return;const fx=[185,420,655,895][i],fy=[640,575,575,640][i],x=X+(fx-X)*k,y=1300+(fy-1300)*k-Math.sin(k*Math.PI)*170,b=k>=1?Math.sin((T-t1)*5+i)*9:0;const o=`stroke="${C.rd}" stroke-width="34" stroke-linejoin="round"`;
+ 'ТОЛЯ'.split('').forEach((c,i)=>{const t1=op+.06+i*.07,k=ez((T-t1)/.36);if(T<t1)return;const fx=[185,420,655,895][i],fy=[640,575,575,640][i],x=X+(fx-X)*k,y=1300+(fy-1300)*k-Math.sin(k*Math.PI)*170,b=k>=1?Math.sin((T-t1)*5+i)*9:0;const o=`stroke="${C.rd}" stroke-width="34" stroke-linejoin="round"`;
   s+=g(`translate(${x},${y+b}) rotate(${[-10,-3,3,10][i]+(1-k)*200}) scale(${.2+.8*k})`,tx(c,0,16,300,C.rd,'Rubik',o)+tx(c,0,0,300,C.rd,'Rubik',o)+tx(c,0,0,300,'url(#gold)','Rubik'))});
- return s+snow()+title('Дружище!',540,850,130,op+.95)};
+ return s+snow()+title('Дружище!',540,850,130,M.open+.66,C.c,C.rd,'Lobster')};
 
 S.tree=a=>{let s=night(0);const X=440,Y=1660,on=cl((T-a-.5)/1);
  s+=glow(X,1200,760,.55*on);let q=`<rect x="-42" y="-70" width="84" height="90" fill="#6b3f2a"/>`;
@@ -86,7 +86,7 @@ S.tree=a=>{let s=night(0);const X=440,Y=1660,on=cl((T-a-.5)/1);
  for(const[x,w,h,c,d]of[[190,170,130,'#4aa3e0','#fff'],[340,130,170,C.r,C.g],[610,150,110,C.g,C.r]])s+=`<g transform="translate(${x},1700)"><rect x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="6" fill="${c}"/><path d="M0,${-h}V0" stroke="${d}" stroke-width="24"/><path d="M0,${-h}c-50,-60 -76,-10 0,0c50,-60 76,-10 0,0" fill="none" stroke="${d}" stroke-width="13"/></g>`;
  const hop=Math.abs(Math.sin((T-a)*6.5));s+=goat(860,1740-hop*50,.8,{a:[-180,-430,180,-430],open:.8,look:-1,sq:hop<.2?.04:0});
  for(let i=0;i<14;i++)s+=spark(X+(rnd(i)-.5)*760,780+rnd(i+30)*820,on*26*Math.max(0,Math.sin(T*5+i*2.3)));
- return s+snow()+title('С Новым',540,330,190,a+.35)+title('годом!',540,520,190,a+.65,C.g)};
+ return s+snow()+title('С Новым',540,330,190,a+.1)+title('годом!',540,520,190,a+.5,C.g)};
 
 const art={
  health:t=>{const b=1+.07*Math.pow(Math.abs(Math.sin(t*5)),6)*2,f=Math.sin(t*5)*12;const arm=d=>`<path d="M${d*120},10Q${d*215},50 ${d*212},${-60+f}" fill="none" stroke="#b9202b" stroke-width="38" stroke-linecap="round"/><circle cx="${d*170}" cy="22" r="33" fill="#b9202b"/><circle cx="${d*208}" cy="${-78+f}" r="33" fill="#fff"/>`;
@@ -95,7 +95,7 @@ const art={
   let s=mug(-1,C.r)+mug(1,'#1f8a5b');if(c>.4)for(let i=0;i<7;i++){const a=-Math.PI/2+(i-3)*.36,r=60+c*90;s+=`<path d="M${Math.cos(a)*r},${-110+Math.sin(a)*r}l${Math.cos(a)*36},${Math.sin(a)*36}" stroke="${C.g}" stroke-width="13" stroke-linecap="round"/>`}return s},
  luck:t=>{let s=g(`rotate(${Math.sin(t*4)*8})`,`<path d="M-96,-150C-190,-20 -150,150 0,152C150,150 190,-20 96,-150" fill="none" stroke="${C.gd}" stroke-width="80"/><path d="M-96,-150C-190,-20 -150,150 0,152C150,150 190,-20 96,-150" fill="none" stroke="url(#gold)" stroke-width="62"/>`+[[-134,-60],[-128,30],[-76,112],[134,-60],[128,30],[76,112]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="11" fill="#8a5410"/>`).join('')+g('translate(0,-10) scale(1.05)',`<path d="M0,0Q20,60 8,96" fill="none" stroke="#136b3d" stroke-width="12"/>`+[0,90,180,270].map(r=>g(`rotate(${r+45})`,`<path d="M0,0C-60,-28 -46,-84 0,-62C46,-84 60,-28 0,0Z" fill="#35b56a"/><path d="M0,-6V-44" stroke="#1c8a4a" stroke-width="5"/>`)).join('')));
   for(let i=0;i<8;i++)s+=spark(Math.cos(i*.8)*215,Math.sin(i*.8)*200,28*Math.max(0,Math.sin(t*6+i*1.9)),'#fff3b0');return s}};
-S.wish=()=>{const w=[[M.w1,'health','Крепкого','здоровья','#7d1626','#b32a33','#ffe7d6'],[M.w2,'friends','Верных','друзей','#0d4a3c','#177458','#fff0cf'],[M.w3,'luck','Большой','удачи','#1b2f6b','#3355a4','#e2efff']];
+S.wish=()=>{const w=[[M.w1,'health','Крепкое','здоровье','#7d1626','#b32a33','#ffe7d6'],[M.w2,'friends','Верных','друзей','#0d4a3c','#177458','#fff0cf'],[M.w3,'luck','Удачу','во всём','#1b2f6b','#3355a4','#e2efff']];
  const cam=io((T-M.w2+.28)/.56)+io((T-M.w3+.28)/.56);let s='';
  w.forEach(([a,id,l1,l2,c1,c2,c3],i)=>{const x=(i-cam)*1080;if(Math.abs(x)>1079)return;let q=`<rect width="1081" height="1920" fill="${c1}"/>`;
   for(let k=0;k<22;k++)q+=`<circle cx="${rnd(k+i*50)*1080}" cy="${rnd(k+i*50+9)*1920}" r="${40+rnd(k+3)*90}" fill="${k%3?c2:'#ffd77a'}" opacity="${(k%3?.5:.13)*(.7+.3*Math.sin(T*2+k))}"/>`;
@@ -108,17 +108,54 @@ S.wish=()=>{const w=[[M.w1,'health','Крепкого','здоровья','#7d16
 
 function firework(x,y,t0,c,r=330,seed=0){const t=T-t0;if(t<-.45||t>1.7)return'';if(t<0){const k=1+t/.45;return`<path d="M${x},${1300+(y-1300)*ez(k)}v${70*(1-k)+20}" stroke="${c}" stroke-width="9" stroke-linecap="round"/>`}
  const k=1-Math.exp(-3.2*t),o=cl(1.5-t*.95);let s=glow(x,y,r*1.3,.5*cl(1-t*1.6));for(let ring=0;ring<2;ring++){const n=ring?12:20;for(let i=0;i<n;i++){const a=i*2*Math.PI/n+seed+ring*.2,R=r*(ring?.55:1)*k,R0=R*(.45+.5*cl(t*.7)),f=t*t*60;s+=`<path d="M${(x+Math.cos(a)*R0).toFixed(1)},${(y+Math.sin(a)*R0+f*.7).toFixed(1)}L${(x+Math.cos(a)*R).toFixed(1)},${(y+Math.sin(a)*R+f).toFixed(1)}" stroke="${ring?'#fff':c}" stroke-width="${ring?6:10}" stroke-linecap="round" opacity="${o.toFixed(2)}"/>`}}return s}
-const FW=[[250,420,.35,'#ffd34d'],[830,360,.75,'#ff6a5a'],[540,260,1.2,'#7fe6ff'],[180,760,1.65,'#ff9be0'],[900,720,1.95,'#8df0a5'],[400,300,2.35,'#ffd34d'],[760,420,2.75,'#ff6a5a'],[220,480,3.1,'#7fe6ff']];
+const FW=[[250,420,.1,'#ffd34d'],[830,360,.35,'#ff6a5a'],[540,260,.65,'#7fe6ff'],[180,820,.9,'#ff9be0'],[900,780,1.1,'#8df0a5'],[400,300,1.35,'#ffd34d'],[760,420,1.6,'#ff6a5a'],[220,480,1.8,'#7fe6ff']];
 S.end=a=>{let s=night(0);FW.forEach((f,i)=>s+=firework(f[0],f[1],a+f[2],f[3],330,i));
- const hug=ez((T-a-1.7)/.4),w=Math.sin(T*8)*14,bob=Math.abs(Math.sin((T-a)*6.2))*24;
+ const hug=ez((T-a-.15)/.4),w=Math.sin(T*8)*14,bob=Math.abs(Math.sin((T-a)*6.2))*24;
  s+=goat(540,1780-bob,1.12,{a:[-150-hug*95,-430+hug*110+w,150+hug*95,-430+hug*110-w],open:1});
- s+=title('Счастливого',540,330,165,a+.3);
- '2027'.split('').forEach((c,i)=>{const k=pop(a+.75+i*.11);if(!k)return;const o=`stroke="${C.rd}" stroke-width="36" stroke-linejoin="round"`;s+=g(`translate(${186+i*236},${670+Math.sin(T*4+i)*8}) scale(${k}) rotate(${[-5,3,-3,5][i]})`,tx(c,0,18,330,C.rd,'Rubik',o)+tx(c,0,0,330,C.rd,'Rubik',o)+tx(c,0,0,330,'url(#gold)','Rubik'))});
- return s+title('Толя, обнимаю!',540,880,138,a+1.7)+confetti(140,1500,a+1.7,45,300,1)+confetti(940,1500,a+1.7,45,400,1)+snow()};
+ s+=title('Обнимаю!',540,330,200,a+.12);
+ '2027'.split('').forEach((c,i)=>{const k=pop(a+.35+i*.08,.35);if(!k)return;const o=`stroke="${C.rd}" stroke-width="36" stroke-linejoin="round"`;s+=g(`translate(${186+i*236},${680+Math.sin(T*4+i)*8}) scale(${k}) rotate(${[-5,3,-3,5][i]})`,tx(c,0,18,330,C.rd,'Rubik',o)+tx(c,0,0,330,C.rd,'Rubik',o)+tx(c,0,0,330,'url(#gold)','Rubik'))});
+ return s+title('С праздником, Толя!',540,890,112,a+.85)+confetti(140,1500,a+.85,45,300,1)+confetti(940,1500,a+.85,45,400,1)+snow()};
+
+// the goat rides a shooting star above the clouds
+const cloud=(x,y,s,f,o=1)=>g(`translate(${x},${y}) scale(${s})`,`<path d="M-190,60C-260,60 -260,-30 -180,-32C-176,-104 -76,-124 -42,-70C0,-150 122,-124 122,-40C212,-54 232,60 150,60Z" fill="${f}"/>`,`opacity="${o}"`);
+S.dream=a=>{const u=T-a;let s=`<rect width="1080" height="1920" fill="#1b1d58"/><rect width="1080" height="1920" fill="url(#sky)" opacity=".55"/>`;
+ for(let i=0;i<70;i++){const z=.4+rnd(i+3);s+=spark(((rnd(i+5)*1300-u*170*z)%1300+1300)%1300-100,rnd(i+77)*1800,(4+rnd(i)*17)*(.5+.5*Math.abs(Math.sin(T*3+i))),i%4?'#fff':C.g)}
+ for(let i=0;i<5;i++)s+=cloud(((i*340-u*260)%1700+1700)%1700-300,1290+rnd(i+2)*130,1.1+rnd(i)*.5,'#565fa8');s+=`<rect y="1385" width="1080" height="535" fill="#565fa8"/>`;
+ const k=ez((u+.25)/.75),X=560-(1-k)*1000,Y=1290+(1-k)*330+Math.sin(T*5)*18;let t='';
+ ['#ff6a5a','#ffc94d','#6fe0a5','#7fd6ff'].forEach((c,i)=>{const y=-78+i*44;t+=`<path d="M-40,${y}Q-380,${y+90+Math.sin(T*9+i)*10} -900,${y+330}" fill="none" stroke="${c}" stroke-width="46" opacity=".92"/>`});
+ for(let i=0;i<16;i++){const p=(T*1.3+i/16)%1;t+=spark(-120-p*620,-60+rnd(i)*170+p*p*240,34*(1-p),'#fff3b0')}
+ s+=g(`translate(${X},${Y}) rotate(${-8+Math.sin(T*4)*3})`,t+glow(0,0,420,.7)+goat(0,30,.86,{a:[-190,-400,195,-440+Math.sin(T*10)*22],open:1,look:1})+`<polygon points="${star(235,.52)}" transform="translate(0,50) rotate(8)" fill="url(#gold)" stroke="${C.gd}" stroke-width="14" stroke-linejoin="round"/>`);
+ for(let i=0;i<5;i++)s+=cloud(((i*380-u*520)%1900+1900)%1900-350,1760+rnd(i+8)*90,1.6+rnd(i+1)*.5,'#c9d0f5');
+ return s+title('Пусть мечты',540,360,150,a+.12)+title('сбываются!',540,560,185,a+.62,C.g)};
+
+// cosy room: fire, window with snow, two laughing friends
+S.home=a=>{const fl=.85+.15*Math.sin(T*17)*Math.sin(T*7);let s=`<rect width="1080" height="1920" fill="#8e3b32"/>`;
+ for(let i=0;i<9;i++)s+=`<rect x="${i*135}" y="0" width="58" height="1560" fill="#9b4438"/>`;
+ s+=`<rect y="1540" width="1080" height="380" fill="#6b3a26"/><path d="M0,1650H1080M0,1780H1080M200,1540V1650M640,1540V1650M420,1650V1780M880,1650V1780" stroke="#54291b" stroke-width="7"/><rect y="1520" width="1080" height="34" fill="#f0d9b8"/>`;
+ // window
+ s+=`<rect x="70" y="800" width="300" height="400" rx="16" fill="#f0d9b8"/><clipPath id="win"><rect x="96" y="826" width="248" height="348"/></clipPath><g clip-path="url(#win)"><rect x="96" y="826" width="248" height="348" fill="#27508f"/><circle cx="285" cy="895" r="34" fill="#fff3cf"/>${fir(160,1180,.9)}${fir(290,1200,.7)}${snowBits()}</g><path d="M220,826V1174M96,990H344" stroke="#f0d9b8" stroke-width="16"/><rect x="50" y="1190" width="340" height="30" rx="8" fill="#fff4e0"/>`;
+ // fireplace
+ s+=`<rect x="520" y="1000" width="500" height="550" fill="#c9785a"/>`;for(let r=0;r<9;r++)for(let c=0;c<5;c++)s+=`<rect x="${526+c*104-(r%2?0:0)+(r%2)*0}" y="${1046+r*56}" width="92" height="46" rx="6" fill="${(r*3+c)%4?'#b9654a':'#d58a68'}"/>`;
+ s+=`<rect x="480" y="965" width="580" height="58" rx="10" fill="#f0d9b8"/><path d="M600,1550V1290Q770,1170 940,1290V1550Z" fill="#33161a"/>`+glow(770,1450,420,.75*fl);
+ const F=(k,c,sd)=>{const w=Math.sin(T*11+sd)*16;return`<path d="M${770-105*k},1535C${770-140*k},${1535-120*k} ${770-50*k+w},${1535-130*k} ${770+w},${1535-(250+w)*k}C${770+45*k+w},${1535-150*k} ${770+140*k},${1535-110*k} ${770+105*k},1535Z" fill="${c}"/>`};
+ s+=F(1,'#ff6b35',0)+F(.7,'#ffb43a',2)+F(.4,'#fff0a6',4)+`<path d="M680,1530L860,1505M680,1505L860,1530" stroke="#5a3020" stroke-width="30" stroke-linecap="round"/>`;
+ [[590,C.r],[770,C.gr],[945,'#4aa3e0']].forEach(([x,c],i)=>s+=g(`translate(${x},1015) rotate(${Math.sin(T*3+i)*5})`,`<path d="M-30,20H30V100Q34,150 -20,150Q-66,150 -56,112L-30,92Z" fill="${c}"/><rect x="-38" y="0" width="76" height="34" rx="14" fill="#fff"/>`));
+ // garland over the mantel
+ let p='M480,960';for(let i=1;i<=6;i++)p+=`q48,60 97,0`;s+=`<path d="${p}" fill="none" stroke="#1f7a55" stroke-width="22"/>`;for(let i=0;i<=12;i++)s+=`<circle cx="${480+i*48.5}" cy="${i%2?990:960}" r="14" fill="${[C.g,'#7fe0ff','#ff9be0'][i%3]}" opacity="${.6+.4*Math.sin(T*8+i*2)}"/>`;
+ s+=`<ellipse cx="540" cy="1760" rx="500" ry="92" fill="#1f6f50"/><ellipse cx="540" cy="1760" rx="430" ry="70" fill="none" stroke="#ffe3a6" stroke-width="12"/>`;
+ const L=Math.sin(T*22),j=Math.abs(L)*16;
+ s+=goat(335,1770-j,.9,{a:[-140,-170,190,-330+L*8],open:.95+.2*L,look:1,rot:7+L*2})+goat(755,1770-16+j,.9,{a:[-190,-330-L*8,140,-170],open:.95-.2*L,look:-1,rot:-7-L*2,c1:'#2f7fc4',c2:'#1f5c96',sc:C.g});
+ // steaming mugs held in the middle
+ for(const[x,c]of[[500,C.gr],[590,C.r]])s+=g(`translate(${x},${1460-j*.4})`,`<rect x="-34" y="-40" width="68" height="80" rx="12" fill="${c}"/><rect x="-34" y="-12" width="68" height="20" fill="#fff"/><path d="M-10,-54q-16,-24 0,-46t0,-44M14,-54q-16,-24 0,-46t0,-44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="${.4+.2*L}"/>`);
+ for(let i=0;i<7;i++){const q=(T*.6+i/7)%1;s+=`<path transform="translate(${540+(rnd(i)-.5)*620},${1330-q*430}) scale(${.5+rnd(i+4)*.5})" d="M0,40C-60,0 -40,-42 0,-16C40,-42 60,0 0,40Z" fill="#ff7a6b" opacity="${Math.sin(q*Math.PI)}"/>`}
+ return s+title('Дом полон',540,340,180,a+.12)+title('смеха',540,530,175,M.voice+11.52/M.rate,C.g)+title('и тепла!',540,710,175,M.voice+12.14/M.rate,C.g)};
+const snowBits=()=>{let s='';for(let i=0;i<16;i++)s+=`<circle cx="${96+rnd(i)*248}" cy="${826+(rnd(i+9)*348+T*90)%348}" r="${3+rnd(i+4)*4}" fill="#fff"/>`;return s};
 
 // snowdrift sweeping up over a cut at time c
 function wipe(c){const p=(T-c)/.36;if(Math.abs(p)>=1)return'';const top=p<0?1920-(1+p)*2160:-240,bot=p<0?2200:2060-p*2300;const e=(y,d)=>{let q='';for(let i=0;i<6;i++)q+=`q${d*108},${i%2?-120:-170} ${d*216},0`;return q};
  return`<path d="M-100,${top+130}${e(0,1)}V${bot}${e(0,-1)}Z" fill="#fff"/><path d="M-100,${top+230}${e(0,1)}V${bot-10}H-100Z" fill="#e6eefc" opacity="${p<0?.8:0}"/>`}
 
-function render(t){T=t;const s=t<M.tree?S.box(M.box):t<M.w1?S.tree(M.tree):t<M.end?S.wish():S.end(M.end);
- document.getElementById('r').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${defs}${s}${[M.tree,M.w1,M.end].map(wipe).join('')}</svg>`}
+function render(t){T=t;let s=t<M.tree?S.box(M.box):t<M.w1?S.tree(M.tree):t<M.dream?S.wish():t<M.home+.25?S.dream(M.dream):t<M.end?S.home(M.home):S.end(M.end);
+ // the room opens from the star
+ const k=(t-M.home+.15)/.4;if(k>0&&k<1){const R=1500*k*k+20;s+=`<clipPath id="iris"><circle cx="560" cy="1290" r="${R}"/></clipPath><g clip-path="url(#iris)">${S.home(M.home)}</g><circle cx="560" cy="1290" r="${R}" fill="none" stroke="${C.g}" stroke-width="26"/>`}
+ document.getElementById('r').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${defs}${s}${[M.tree,M.w1,M.dream,M.end].map(wipe).join('')}</svg>`}

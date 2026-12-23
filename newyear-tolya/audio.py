@@ -16,7 +16,7 @@ def popp():x=tt(.13);return np.sin(2*np.pi*(420*x+2400*x*x))*np.exp(-x*26)
 def gliss(ns,t,s=.045,g=.25):
     for i,n in enumerate(ns):add(fx,t+i*s,bell(n,.8),g)
 # chorus: (note, beats); G major; 32 beats. Starts when the box opens, last chord rings out.
-B=.395;t0=M['box']+1.05
+t0=M['open'];B=(M['end']-t0)/28
 mel=[(71,1),(71,1),(71,2),(71,1),(71,1),(71,2),(71,1),(74,1),(67,1.5),(69,.5),(71,4),(72,1),(72,1),(72,1.5),(72,.5),(72,1),(71,1),(71,1),(71,.5),(71,.5),(74,1),(74,1),(72,1),(69,1),(67,4)]
 ch=[(43,'M')]*4+[(48,'M'),(43,'M'),(50,'M'),(43,'M')]
 t=t0
@@ -27,18 +27,18 @@ for i in range(32):
         for k in(12,16,19):add(mu,t0+(i+.5)*B,pluck(r+k,.22),.16)
         for h in(0,.5):add(mu,t0+(i+h)*B,jingle(),.5 if h==0 else .3)
 for k in(43,55,59,62,67):add(mu,t0+28*B,pluck(k,2)*1,.25)
-for i in range(4):add(fx,.1+i*.24,jingle(),.8);add(fx,.12+i*.24,pluck(47+i*2,.12),.5)   # rattling box
-o=M['box']+1.05;add(fx,o,boom(),.7);add(fx,o-.05,noise(.4,10),.3)
-for i in range(4):add(fx,o+.2+i*.1,popp(),.4)
-for c in('tree','w1','end'):add(fx,M[c]-.35,noise(.7,24),.45)
+add(fx,.03,jingle(),.8);add(fx,.05,pluck(47,.12),.5)   # rattling box
+o=M['open'];add(fx,o,boom(),.7);add(fx,o-.05,noise(.4,10),.3)
+for i in range(4):add(fx,o+.08+i*.07,popp(),.4)
+for c in('tree','w1','dream','end'):add(fx,M[c]-.35,noise(.7,24),.45)
 for c in('w2','w3'):add(fx,M[c]-.25,noise(.45,12),.25)
-gliss([67,71,74,79,83,86,91],M['tree']+.6,.11,.16);gliss([91,95,98,103],M['tree']+1.35,.05,.25)
+gliss([67,71,74,79,83,86,91],M['tree']+.6,.11,.16);gliss([91,95,98,103],M['tree']+1.35,.05,.25);gliss([74,79,83,86,91,95,98],M['dream']+.1,.07,.2);gliss([67,74,79,83],M['home']-.1,.06,.25)
 for c in('w1','w2','w3'):gliss([79,86,91],M[c]+.12,.06,.22)
-for i,d in enumerate((.35,.75,1.2,1.65,1.95,2.35,2.75,3.1)):add(fx,M['end']+d,boom(),.42);add(fx,M['end']+d+.12,rng.normal(size=int(.6*SR))*(rng.random(int(.6*SR))>.994)*np.exp(-tt(.6)*5),.5)
+for i,d in enumerate((.1,.35,.65,.9,1.1,1.35,1.6,1.8)):add(fx,M['end']+d,boom(),.42);add(fx,M['end']+d+.12,rng.normal(size=int(.6*SR))*(rng.random(int(.6*SR))>.994)*np.exp(-tt(.6)*5),.5)
 f=[p for e in('m4a','mp3','wav') for p in glob.glob('voice.'+e)]
 if f:
-    v=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f[0],'-af','highpass=f=75,acompressor=threshold=-22dB:ratio=3:attack=8:release=120:makeup=2','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,'<f4').astype(float)
-    if M['voice']+len(v)/SR>D:print('WARNING: voice is cut, it runs to',round(M['voice']+len(v)/SR,2),'s')
+    v=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f[0],'-af',f"atempo={M['rate']},highpass=f=75,acompressor=threshold=-22dB:ratio=3:attack=8:release=120:makeup=2",'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,'<f4').astype(float)
+    if M['voice']+len(v)/SR>D:print('voice file runs to',round(M['voice']+len(v)/SR,2),'s')
     add(vo,M['voice'],v/abs(v).max()*.9);env=np.convolve(abs(vo),np.ones(8820)/8820,'same');duck=1/(1+env*10);mu*=duck;fx*=duck
 m=vo+mu*.55+fx*.5;k=int(.5*SR);m[-k:]*=np.linspace(1,0,k);m=np.tanh(m);m*=.89/abs(m).max()
 w=wave.open('audio.wav','wb');w.setparams((1,2,SR,0,'NONE',''));w.writeframes((m*32767).astype('<i2').tobytes());w.close();print('voice:',f or 'none')
