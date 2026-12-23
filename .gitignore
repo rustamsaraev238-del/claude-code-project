@@ -6,3 +6,5 @@ __pycache__/
 *.onnx.json
 *.wav
 cvt-video/preview/
+
+newyear-tolya/preview/
