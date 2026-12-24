@@ -28,9 +28,12 @@ while t<E_-.05:
 def steps(a,b_,w):
     for f in np.arange(a,b_,np.pi/w):add(fx,F(f),thump(95,.1,34),.5);add(fx,F(f),noise(.04,90,3),.16)
 steps(52,112,1.0);steps(154,176,.92);steps(214,236,.78);steps(274,286,.85)
+x=tt(22/24);add(fx,F(214),np.convolve(rng.normal(size=len(x)),np.ones(5)/5,'same')*(.6+.4*np.sin(2*np.pi*13*x))*np.sin(np.pi*x/x[-1])**.4,.22)
 for s,L in((112,42),(176,38),(236,38)):
     q=lambda v:F(s+v*L/66)
-    add(fx,q(0),whoosh(.25,8),.35);add(fx,q(19),whoosh(.2,10),.3);add(fx,q(30),thump(70,.3,14),1);add(fx,q(30),noise(.12,30,8),.35);add(fx,q(38.5),thump(110,.16,24),.8);add(fx,q(38.5),noise(.05,60,3),.3);x=tt(.3);add(fx,q(46),noise(.3,3,2)*(.5+.5*np.sign(np.sin(2*np.pi*26*x))),.09);add(fx,q(47),pop(),.25)
+    steps(s,s+11*L/66,.62*66/L);steps(s+48*L/66,s+L,.62*66/L)
+    add(fx,q(18),whoosh(.25,10),.35);add(fx,q(30),thump(62,.35,12),1.1);add(fx,q(30),noise(.14,28,8),.4);(s!=176) and (add(fx,q(38),thump(110,.16,24),.8),add(fx,q(38),noise(.05,60,3),.3))
+for k in range(26):add(fx,F(176+38*(13+rng.uniform(0,22))/66),pop()[:int(.03*SR)],rng.uniform(.12,.35))
 # stop: music slides down, sigh, whistle fall
 x=tt(1.0);f=np.linspace(1,.25,len(x));p=2*np.pi*np.cumsum(hz(57)*f)/SR;add(mu,E_,(np.sin(p)+.5*np.sin(1.5*p)+.4*np.sin(2*p))*(1-x),.4)
 x=tt(.75);add(fx,F(298),np.convolve(rng.normal(size=len(x)),np.ones(9)/9,'same')*np.sin(np.pi*x/.75)**1.5,.5)

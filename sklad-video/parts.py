@@ -95,9 +95,6 @@ def build_room():
     gbox(-.95,1.55,.62,1.15);crate(-.25,.62,.5,.5)
     crate(-1.1,1.57,.62,.55);gbox(-.35,1.55,1.57,1);crate(-1.0,2.52,.7,.5);crate(-.3,2.52,.5,.36)
     crate(.6,.62,.6,.5);crate(.55,1.57,.55,.5);gbox(1.35,1.55,1.57,1.25);crate(.7,2.52,.6,.42);crate(1.4,2.52,.55,.56)
-    for i in range(5):box((.8+i*.17,.35,.13),(.14,.8,.04),'wood',.008)
-    for i in(0,1,2):box((.8+i*.34,.35,.06),(.1,.8,.1),'wood',.008)
-    box((1.14,.35,.4),(.8,.72,.5),'card',.015);box((1.14,-.015,.4),(.09,.01,.5),'yel',0)
     # logo sign
     im=bpy.data.images.load(LOGO);w,h=im.size;W=2.0;H=W*h/w
     bpy.ops.mesh.primitive_plane_add(size=1,location=(.33,2.05,3.56),rotation=(math.pi/2,0,0));o=C.object;o.scale=(W,H,1)

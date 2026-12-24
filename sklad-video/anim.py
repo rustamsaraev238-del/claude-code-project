@@ -143,7 +143,8 @@ if MODE=='door':
         u=f/(A-1);g=.45*u+.55*u**2.6;y=-6.6+7.3*g;aim((.35*(1-ss(u*1.3)),y,1.75-.1*u),(0,max(0,y+2.5) if y>-2.5 else 0,1.6))
 
 FONT=bpy.data.fonts.load('/usr/share/fonts/opentype/inter/Inter-Bold.otf')
-CODES=['SQR481FC','HFC4GA3.3D','GW4C20A','SQR481F','GW4C20B']
+CODES=['GW4B15','HFC4GA3.3D','SQRE4T15C','SQR481F','GW4C20B','GW4C20','SQRE4T15B','SQR481FC','LFB479Q','JL473ZQ','GW4C20A']
+BOXES=['VT2i','VT3+','VT2','LIFAN MYWAY','JAC J7\nVT3S','CHERY TIGGO\nCVT25','CHERY TIGGO\nQR019CHA']
 def label(t,m,sz=.2):
     c=bpy.data.curves.new('t','FONT');c.body=t;c.font=FONT;c.size=sz;c.align_x='CENTER';c.align_y='CENTER';c.extrude=.003;o=bpy.data.objects.new('t',c);C.collection.objects.link(o);c.materials.append(M[m]);return o
 if MODE=='ware':
@@ -154,81 +155,112 @@ if MODE=='ware':
     engs=[]
     for c in('F6574A','3578D8','F2B52E'):
         z=marks();sv=M['red'];M['red']=mat('v',c,.4);engine(0,0,0);engs.append(merge(z));M['red']=sv
-    car=carton();tags=[]
-    for t in CODES[:3]:
-        z=marks();box((0,0,0),(.68,.2,.006),'white',0);label(t,'blk',.118 if len(t)<9 else .1).location=(0,0,.006);tags.append(merge(z))
-    TAG=X.Translation((0,-.357,.5))@Euler((math.pi/2,0,0)).to_matrix().to_4x4()
-    man=Man();extra=[];z=marks()
-    for y in(-1.08,-.32):box((0,y,.2),(9,.05,.12),'navy',.015)
-    for i in range(-29,30):cyl((i*.15,-.7,.215),.045,.7,'steel',(math.pi/2,0,0),.004)
-    for x in(-1.4,0,1.4):
-        for y in(-1.08,-.32):box((x,y,.08),(.07,.06,.16),'navy',.01)
-    belt=[o for o in marks() if o not in z]
-    for q in(0,.6,1.2):
-        z=marks();box((-.98,.75,q+.3),(.72,.6,.6),'card',.012);box((-.98,.448,q+.3),(.09,.006,.6),'yel',0);extra.append(merge(z))
-    z=marks()
-    for i in range(5):box((-.42+i*.21,-3,.13),(.17,.95,.04),'wood',.008)
-    for x in(-.4,0,.4):box((x,-3,.06),(.1,.95,.1),'wood',.008)
-    box((0,-3,.4),(.62,.62,.5),'card',.012);box((0,-3,.652),(.09,.62,.006),'yel',0);o=bpy.data.objects.new('te',engs[0].data);C.collection.objects.link(o);o.matrix_basis=X.Translation((0,-3,.66))@X.Diagonal((.8,.8,.8,1))
-    for x,y,h,r_ in((-1.95,-2.2,.6,.1),(-2.0,-3.6,.5,-.15),(1.95,-2.5,.55,.2),(1.9,-3.9,.65,-.1),(-1.2,-5.0,.5,.3),(1.0,-5.2,.6,-.25)):box((x,y,h/2),(.66,.6,h),'card',.012,(0,0,r_));box((x,y,h+.002),(.09,.6,.005),'yel',0,(0,0,r_))
-    d_=bpy.data.lights.new('tl','AREA');d_.energy=150;d_.size=2.5;d_.color=(1,.9,.76);o=bpy.data.objects.new('tl',d_);o.location=(-1.5,-5,5.5);o.rotation_euler=(V((0,-2.8,0))-V(o.location)).to_track_quat('-Z','Y').to_euler();C.collection.objects.link(o)
-    topset=[o for o in marks() if o not in z]
+    car=carton(.96,.96,1.04);tags=[]
+    for t in('SQR481FC','VT3S','GW4C20A'):
+        z=marks();box((0,0,0),(.86,.24,.006),'white',0);label(t,'blk',.15 if len(t)<9 else .128).location=(0,0,.006);tags.append(merge(z))
+    TAG=X.Translation((0,-.487,.64))@Euler((math.pi/2,0,0)).to_matrix().to_4x4()
+    KE=1.3;TOP=.15;ES=X.Diagonal((KE,KE,KE,1))
+    def pallet(x,y,r_=0):
+        z=marks()
+        for i in range(5):box((-.42+i*.21,0,.13),(.17,1.0,.04),'wood',.008)
+        for u in(-.42,0,.42):box((u,0,.055),(.11,1.0,.11),'wood',.008)
+        o=merge(z);o.matrix_basis=X.Translation((x,y,0))@Euler((0,0,r_)).to_matrix().to_4x4();return o
+    def put(d,x,y,r_=0,k=1.3):o=bpy.data.objects.new('pe',d);C.collection.objects.link(o);o.matrix_basis=X.Translation((x,y,TOP))@Euler((0,0,r_)).to_matrix().to_4x4()@X.Diagonal((k,k,k,1));return o
+    z=marks();gbox(-.08,0,0,2.2);gbd=merge(z);gbd.rotation_euler=(0,0,0)
+    # bubble wrap: the roll he fetches and the film around the gearbox
+    M['bub']=mat('bub','CFE6F2',.12);M['core']=mat('core','A9784A',.8);fm=mat('film','D8EEF8',.08);fm.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.42;M['film']=fm
+    z=marks();ry_=(0,math.pi/2,0);cyl((0,0,0),.25,1.0,'bub',ry_,.03);cyl((0,0,0),.09,1.03,'core',ry_,.005)
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=.034,subdivisions=2);b0=fin(C.object,'bub');bm_=b0.data;bpy.data.objects.remove(b0)
+    def dot(x,y,q):o=bpy.data.objects.new('b',bm_.copy());C.collection.objects.link(o);o.location=(x,y,q)
+    for i in range(12):
+        for j in range(20):a_=(j+.5*(i%2))*2*math.pi/20;dot(-.44+i*.08,.25*math.cos(a_),.25*math.sin(a_))
+    roll=merge(z);z=marks();sup((0,0,.5),(.6,.46,.5),'film',.35)
+    bm_=bm_.copy();bm_.materials.clear();bm_.materials.append(mat('fd','EAF6FC',.1))
+    for i in range(11):
+        for j in range(9):dot(-.5+i*.1+.025*(j%2-.5),-.458,.1+j*.1)
+    wrap=merge(z)
+    man=Man()
+    # background row: engines on pallets turn into packed boxes as the work goes on
+    row=[]
+    for x,j in((-1.3,1),(1.35,2)):pallet(x,.72);row.append((put(engs[2].data,x,.72) if j==1 else put(gbd.data,x,.72,0,1),put(car.data,x,.72,0,1)))
+    stack=put(car.data,-1.3,.72,.08,1);stack.location.z=TOP+1.04
+    main=pallet(0,-.95)
+    side=[pallet(-1.0,-1.0,.1),pallet(1.0,-1.05,-.08),put(gbd.data,-.98,-1.0,.1,1),put(engs[0].data,.98,-1.05,-.08)]
+    # hand truck for the second run
+    z=marks();box((0,0,.13),(.95,1.05,.06),'org',.02)
+    for u in(-.38,.38):
+        for y in(-.4,.4):cyl((u,y,.06),.06,.07,'blk',(0,math.pi/2,0))
+    for u in(-.3,.3):tube([(u,.5,.14),(u,.6,.6),(u,.72,1.02)],[.025]*3,'steel')
+    tube([(-.42,.72,1.02),(0,.72,1.02),(.42,.72,1.02)],[.03]*3,'blk');cart=merge(z)
+    z=marks();topset=[]
+    for x,y,j,r_ in((0,-3,0,0),(-2.05,-3.3,2,.1),(2.05,-2.7,1,-.1),(1.55,-5.1,0,.2)):topset+=[pallet(x,y,r_),put(engs[j].data,x,y,r_) if j!=1 else put(gbd.data,x,y,r_,1)]
+    for x,y,r_ in((-1.7,-4.9,-.2),(2.1,-4.0,.1)):topset+=[pallet(x,y,r_),put(car.data,x,y,r_,1)]
+    d_=bpy.data.lights.new('tl','AREA');d_.energy=150;d_.size=2.5;d_.color=(1,.9,.76);o=bpy.data.objects.new('tl',d_);o.location=(-1.5,-5,5.5);o.rotation_euler=(V((0,-2.8,0))-V(o.location)).to_track_quat('-Z','Y').to_euler();C.collection.objects.link(o);topset.append(o)
     for l,p in((V((-2.6,-2.6,3.6)),150),):area(l,(0,0,1.5),p,1.2,(1,.86,.68))
     area((2.8,-3,2),(0,0,1.4),50,3,(.75,.87,1));area((1.6,1.4,3.4),(0,0,1.9),34,.8,(1,.8,.6))
-    bg.inputs[0].default_value=(1,.9,.78,1);bg.inputs[1].default_value=.26;cd.lens=43;frames=list(range(A,A+W));KE=.92;TOP=.262
-    ES=X.Diagonal((KE,KE,KE,1))
+    bg.inputs[0].default_value=(1,.9,.78,1);bg.inputs[1].default_value=.26;cd.lens=43;frames=list(range(A,A+W))
     def pose(f):
         t=f-A;i=0
         while t>=CUT[i][2]:t-=CUT[i][2];i+=1
         kind,sh,L_=CUT[i];tir=(0,.5,1)[sh] if kind=='p' else (.25,.75)[sh] if kind=='r' else 0 if kind=='t' else 1;done=sum(1 for k in CUT[:i] if k[0]=='p')
-        for j,o in enumerate(extra):o.hide_render=done<=j
-        for o in engs+tags+[car]:o.hide_render=True
-        for o in belt:o.hide_render=kind=='r'
+        for j,(e_,c_) in enumerate(row):e_.hide_render=done>j+(0 if kind!='t' else 9);c_.hide_render=not e_.hide_render
+        stack.hide_render=done<3
+        for o in engs+tags+[car,cart,gbd,roll,wrap]:o.hide_render=True
+        main.hide_render=kind!='p'
+        for o in side:o.hide_render=kind!='d'
         for o in topset:o.hide_render=kind!='t'
         pant=math.sin(t*(.85+.15*tir));mp=.45+.3*pant;b=blink(t,9,37);dr=t/26+.2
         if kind=='t':
-            a=.6+t*.158;cx,cy,rx,ry=0,-3.0,1.12,1.2;pt=lambda a:V((cx+rx*math.cos(a),cy+ry*math.sin(a),0));p0=pt(a);v_=pt(a+.05)-p0;yaw=math.atan2(v_.y,v_.x)+math.pi/2;ph=t*1.0
-            root=X.Translation(p0+V((0,0,.1*abs(math.cos(ph)))))@Euler((0,0,yaw)).to_matrix().to_4x4();first=t<36;it=car if first else engs[1];it.hide_render=False
-            it.matrix_basis=root@X.Translation((0,-.66,.94))@Euler((0,.07*math.sin(ph),0)).to_matrix().to_4x4()@X.Diagonal((.9,.9,.9,1))
-            if first:tags[0].hide_render=False;tags[0].matrix_basis=it.matrix_basis@TAG
-            for j,o in enumerate(engs):
-                if o is it:continue
-                o.hide_render=False;o.matrix_basis=X.Translation((-2.4+j*1.5+t*.028,-.7,TOP))@ES
-            man.pose(root=root,sq=.05*math.cos(ph*2),lean=(.05,.13,0),head=(-.12,.1*math.sin(ph),.12),look=(.3,.2),lid=(max(b,.05),)*2,brow=(1,1),mouth=(.6+.2*math.sin(t*.7),-.7,.75),L=((-.4,-.55,1.02),(0,0,0),1),R=((.4,-.55,1.02),(0,0,0),1),pL=(-1,.3,-.6),pR=(1,.3,-.6),drop=t/12,legs=(.9*math.sin(ph),-.9*math.sin(ph)))
-            u=ss(t/30);aim(V((.0,-8.2,3.6)).lerp(V((.5-.9*t/60,-6.9,7.2)),u),V((0,-1.6,1.2)).lerp(V((0,-2.55,.35)),u))
+            a=.6+t*.158;cx,cy,rx,ry=0,-3.0,1.3,1.42;pt=lambda a:V((cx+rx*math.cos(a),cy+ry*math.sin(a),0));p0=pt(a);v_=pt(a+.05)-p0;yaw=math.atan2(v_.y,v_.x)+math.pi/2;ph=t*1.0
+            root=X.Translation(p0+V((0,0,.1*abs(math.cos(ph)))))@Euler((0,0,yaw)).to_matrix().to_4x4();it=car;it.hide_render=False
+            it.matrix_basis=root@X.Translation((0,-.8,.5))@Euler((0,.06*math.sin(ph),0)).to_matrix().to_4x4();tags[0].hide_render=False;tags[0].matrix_basis=it.matrix_basis@TAG
+            man.pose(root=root,sq=.05*math.cos(ph*2),lean=(.05,.13,0),head=(-.12,.1*math.sin(ph),.12),look=(.3,.2),lid=(max(b,.05),)*2,brow=(1,1),mouth=(.6+.2*math.sin(t*.7),-.7,.75),L=((-.5,-.5,.98),(0,0,0),1),R=((.5,-.5,.98),(0,0,0),1),pL=(-1,.3,-.6),pR=(1,.3,-.6),drop=t/12,legs=(.9*math.sin(ph),-.9*math.sin(ph)))
+            u=ss(t/30);aim(V((.0,-8.2,3.6)).lerp(V((.5-.9*t/60,-7.3,7.9)),u),V((0,-1.6,1.2)).lerp(V((0,-2.55,.35)),u))
         elif kind=='p':
-            q=t*66/L_;en,nx=engs[sh],engs[(sh+1)%3];x=K(q,(0,-1.9),(13,0),(46,0),(62,2.3));sl=.05*math.exp(-max(0,q-40)*.35)*math.cos((q-40)*1.1) if q>=40 else 0
-            en.hide_render=q>33;nx.hide_render=q<54;en.matrix_basis=X.Translation((x,-.7,TOP))@ES;nx.matrix_basis=X.Translation((K(q,(54,-2.2),(68,-1.0)),-.7,TOP))@ES
-            cz=K(q,(0,1.04),(12,1.08),(18,1.1),(30,TOP));tilt=(.04+.08*tir)*math.sin(q*.5)*(1-ss((q-20)/10))
-            car.hide_render=tags[sh].hide_render=False;car.matrix_basis=X.Translation((x if q>40 else 0,-.7,cz))@Euler((0,tilt,.09*tir*ss((q-20)/10))).to_matrix().to_4x4()@X.Diagonal((1+sl,1+sl,1-sl*1.6,1));tags[sh].matrix_basis=car.matrix_basis@TAG
-            hz=cz+.3 if cz>.8 else cz+.3+.3*(1-(cz-TOP)/(.8-TOP))
-            gl,gr=V((-.45,-.55,hz)),V((.45,-.55,hz));slap=K(q,(33,0),(38,1),(41,0));wipe=ss((q-48)/5)*(1-ss((q-62)/6)) if sh!=1 else 0
-            r_=gr.lerp(V((.16,-.62,1.12+.5*slap)),ss((q-31)/3));l_=gl.lerp(V((-.3,-.6,1.1)),ss((q-31)/3));down=ss((q-44)/5);r_=r_.lerp(V((.5,-.16,.72)),down).lerp(V((.3,-.62,2.32)),wipe);l_=l_.lerp(V((-.5,-.16,.72)),down)
-            ln=K(q,(0,.02),(18,-.04),(30,.3),(42,.26),(50,.06+.12*tir))
-            man.pose(sq=.02*pant-(.05*math.exp(-(q-30)*.4) if q>30 else 0),lean=(ln,.03*math.sin(q*.17)*(1+tir),0),head=(K(q,(0,.05),(20,.1),(33,0),(44,-.05),(52,.1)),.05*math.sin(q*.15)*(1+tir),K(q,(0,-.45),(12,0),(46,0),(54,.25),(62,-.4))),
-              look=(K(q,(0,-.8),(12,0),(46,0),(54,.6),(60,-.9)),K(q,(0,-.4),(14,-.7),(33,-.7),(42,-.2))),lid=(max(b,.12+.36*tir),)*2,brow=(K(q,(0,.6),(52,.4),(60,1.2)),K(q,(0,.2),(52,.2),(60,1.2))),mouth=(mp,-.75,.72),
-              L=(l_,(0,0,0),0 if q>49 else 1),R=(r_,(-.2*(1-down),0,0),0 if q>41 and wipe<.3 else 1),pL=(-1,.25,-.5),pR=(1,.25,-.5+1.2*wipe),drop=dr,world=True)
+            q=t*66/L_;en=engs[sh] if sh!=1 else gbd;go=ss(q/14);out=max(0,(q-49)/17)**1.7;x=-2.2*(1-go)+2.6*out;yaw=.95*(1-ss((q-7)/7))+1.1*ss((q-46)/6);runs=max(1-ss((q-9)/5),ss((q-47)/4));ph=q*.62
+            en.hide_render=q>31 and sh!=1;en.matrix_basis=X.Translation((0,-.89,TOP))@ES if sh!=1 else X.Translation((0,-.95,TOP))
+            sl=.05*math.exp(-max(0,q-31)*.35)*math.cos((q-31)*1.1) if q>=31 else 0;sl+=.06*math.exp(-max(0,q-38)*.5) if q>=38 else 0
+            root=X.Translation((x,.02,.08*abs(math.cos(ph))*runs))@Euler((0,0,yaw)).to_matrix().to_4x4()
+            cz=K(q,(0,.5),(6,.6),(14,1.2),(19,1.22),(30,TOP));lock=ss((q-9)/6);carry=root@V((0,-.86,0));cp=V((carry.x,carry.y,cz)).lerp(V((0,-.95,cz)),lock)
+            car.hide_render=tags[sh].hide_render=False;car.matrix_basis=X.Translation(cp)@Euler((0,(.03+.07*tir)*math.sin(q*.5)*(1-ss((q-20)/8)),yaw*(1-lock)+.07*tir*ss((q-20)/10))).to_matrix().to_4x4()@X.Diagonal((1+sl,1+sl,1-sl*1.6,1));tags[sh].matrix_basis=car.matrix_basis@TAG
+            hz=min(1.62,max(1.05,cz+.45));l_=cp+V((-.53,.3,0));r_=cp+V((.53,.3,0));l_.z=r_.z=hz
+            if lock<1:
+                M_=root;l0=M_@V((-.52,-.5,cz+.45));r0=M_@V((.52,-.5,cz+.45));l_=l0.lerp(l_,lock);r_=r0.lerp(r_,lock)
+            if sh==1:
+                sl=0;gw=ss((q-13)/21);sg_=math.sin((q-12)*.62)*ss((q-12)/3)*(1-ss((q-34)/4));car.hide_render=True;roll.hide_render=False;wrap.hide_render=q<14;tags[1].hide_render=q<36
+                pp=.06*math.exp(-max(0,q-34)*.4)*math.cos((q-34)*1.2) if q>=34 else 0
+                wrap.matrix_basis=X.Translation((0,-.95,TOP))@X.Diagonal((1+pp,1+pp,max(.03,gw)*(1-pp),1));tags[1].matrix_basis=X.Translation((0,-1.44,TOP+.55))@Euler((math.pi/2,0,0)).to_matrix().to_4x4()
+                bz=K(q,(0,1.12),(12,1.12),(16,1.2),(34,1.42),(44,1.12));loc=root@V((.42*sg_,-.6+.02*abs(sg_),0));roll.matrix_basis=X.Translation((loc.x,loc.y,bz))@Euler((0,.3*sg_,yaw-.25*sg_)).to_matrix().to_4x4()@Euler((q*.5*(12<q<36),0,0)).to_matrix().to_4x4()
+                hr=X.Translation((loc.x,loc.y,bz))@Euler((0,.3*sg_,yaw-.25*sg_)).to_matrix().to_4x4();l1=hr@V((-.5,.04,-.02));r1=hr@V((.5,.04,-.02))
+            slap=K(q,(31,0),(36,1),(39,0));on=ss((q-29)/4);r_=r_.lerp(V((.2,-.62,1.26+.5*slap)),on);l_=l_.lerp(V((-.28,-.6,1.25)),on)
+            wipe=ss((q-41)/3)*(1-ss((q-50)/4)) if sh!=1 else 0;down=ss((q-41)/4);sw=.32*math.sin(ph)*runs
+            rr_=root@V((.52,-.12-sw,.74+.1*runs));ll_=root@V((-.52,-.12+sw,.74+.1*runs));r_=r_.lerp(rr_,down).lerp(root@V((.3,-.62,2.3)),wipe);l_=l_.lerp(ll_,down)
+            if sh==1:l_,r_=l1,r1
+            ln=K(q,(0,-.05),(14,-.04),(20,.0),(30,.2),(39,.2),(46,.04+.1*tir))
+            man.pose(root=root,sq=.02*pant-(.05*math.exp(-(q-31)*.4) if q>31 else 0),lean=(ln,.03*math.sin(q*.17)*(1+tir),0),head=(K(q,(0,.0),(20,.1),(31,.02),(41,-.05),(48,.06)),.05*math.sin(q*.15)*(1+tir),K(q,(0,-.3),(12,0),(44,0),(52,-.5))),
+              look=(K(q,(0,.4),(12,0),(44,0),(50,.7)),K(q,(0,-.2),(14,-.7),(31,-.7),(40,-.1))),lid=(max(b,.12+.36*tir),)*2,brow=(K(q,(0,.8),(46,.4),(56,1.2)),K(q,(0,.4),(46,.2),(56,1.2))),mouth=(mp,-.75,.72),
+              L=(l_,(0,0,0),1),R=(r_,(0,0,0),1),pL=(root.to_3x3()@V((-1,.25,-.5))),pR=(root.to_3x3()@V((1,.25,-.5+1.2*wipe))),drop=dr,world=True,legs=(.8*math.sin(ph)*runs,-.8*math.sin(ph)*runs))
             u=ss(t/L_)
-            if sh==0:aim((-.35+.25*u,-5.6+.4*u,1.95),(.12,0,1.9))
-            elif sh==1:aim((1.75-.25*u,-4.7,2.15),(.12,0,1.86))
-            else:aim((-.75+.2*u,-4.55+.3*u,1.75),(.1,0,1.9))
+            if sh==0:aim((-.4+.3*u,-6.4+.3*u,1.95),(.1,0,1.74))
+            elif sh==1:aim((1.6-.3*u,-5.8,2.2),(.12,0,1.8))
+            else:aim((-.9+.2*u,-5.4+.3*u,1.7),(.08,0,1.76))
         elif kind=='r':
             d=1 if sh==0 else -1;u=t/(L_-1);x=d*(-2.35+4.7*u);ph=t*(.92-.14*sh);yaw=d*.98;hop=.09*abs(math.cos(ph))
-            root=X.Translation((x,-.55,hop))@Euler((0,0,yaw)).to_matrix().to_4x4();it=car if sh==0 else engs[2]
-            it.hide_render=False;zc=.92+.03*math.sin(ph*2);wob=.07*math.sin(ph)
-            it.matrix_basis=root@X.Translation((0,-.66,zc if sh==0 else zc+.02))@Euler((.0,wob,0)).to_matrix().to_4x4()@(X.Diagonal((.92,.92,.92,1)) if sh==0 else ES)
-            if sh==0:tags[0].hide_render=False;tags[0].matrix_basis=it.matrix_basis@TAG
-            man.pose(root=root,sq=.05*math.cos(ph*2),lean=(-.06-.08*sh,.05*math.sin(ph),0),head=(.04*math.sin(ph*2),.06*math.sin(ph+1),-.35*d),look=(.6*d if sh==0 else .1,-.1),lid=(max(b,.05+.35*sh),)*2,brow=(1.1,1.1),mouth=(.62+.25*math.sin(t*.7),-.8,.75),
-              L=((-.4,-.55,1.0+.02*math.sin(ph*2)),(0,0,0),1),R=((.4,-.55,1.0+.02*math.sin(ph*2)),(0,0,0),1),pL=(-1,.3,-.6),pR=(1,.3,-.6),drop=t/12+.1,legs=(.85*math.sin(ph),-.85*math.sin(ph)))
-            aim((x*.62,-5.9,1.75),(x*.68,0,1.72),.015*math.sin(ph*2))
+            root=X.Translation((x,-.55,hop))@Euler((0,0,yaw)).to_matrix().to_4x4();
+            if sh==0:
+                roll.hide_render=False;roll.matrix_basis=root@X.Translation((0,-.58,1.12+.03*math.sin(ph*2)))@Euler((0,.1*math.sin(ph),0)).to_matrix().to_4x4()
+            else:
+                flat=X.Translation((x,-.55,0))@Euler((0,0,yaw)).to_matrix().to_4x4()@X.Translation((0,-1.42,0));cart.hide_render=engs[2].hide_render=False;cart.matrix_basis=flat;engs[2].matrix_basis=flat@X.Translation((0,0,.16))@Euler((0,.025*math.sin(t*1.9),0)).to_matrix().to_4x4()@ES
+            man.pose(root=root,sq=.05*math.cos(ph*2),lean=(-.06+.24*sh,.05*math.sin(ph),0),head=(.04*math.sin(ph*2),.06*math.sin(ph+1),-.35*d),look=(.6*d if sh==0 else .1,-.1),lid=(max(b,.05+.35*sh),)*2,brow=(1.1,1.1),mouth=(.62+.25*math.sin(t*.7),-.8,.75),
+              L=((-.5,-.54,1.1),(0,0,0),1) if sh==0 else ((-.34,-.68,1.06),(0,0,0),0),R=((.5,-.54,1.1),(0,0,0),1) if sh==0 else ((.34,-.68,1.06),(0,0,0),0),pL=(-1,.3,-.6),pR=(1,.3,-.6),drop=t/12+.1,legs=(.85*math.sin(ph),-.85*math.sin(ph)))
+            aim((x*.62,-6.5,1.75),(x*.7+.25*d,0,1.62),.015*math.sin(ph*2))
         else:
-            for j,(o,x0) in enumerate(zip(engs,(-.9,-1.85,-2.9))):o.hide_render=False;o.matrix_basis=X.Translation((x0+K(t,(0,0),(26,1.0),(58,1.35)),-.7,TOP))@ES
             go=min(1,t/13);go=1-(1-go)**1.6;ph=t*.85;run=1-ss((t-8)/6);x=-2.1*(1-go);T=t-14
             fa=max(0,(T-24)/19)**2.1;sway=.1*math.sin(T*.42)*ss(T/6)*(1-ss((T-22)/6)) if T>0 else 0;lift=ss((T-26)/11)
             r_=V((.52,-.1,.68)).lerp(V((.85,-.35,1.75)),lift)+V((0,-.35*math.sin(ph),.12))*run;l_=V((-.52,-.1,.68)).lerp(V((-.85,-.35,1.75)),lift)+V((0,.35*math.sin(ph),.12))*run
             man.pose(root=X.Translation((x,0,.08*abs(math.cos(ph))*run))@Euler((0,0,.8*run)).to_matrix().to_4x4()@piv((0,.12,0),(-1.15*fa,sway*.8,0)),sq=.02*pant-.05*math.exp(-abs(T)*.4),lean=(.12*(1-lift)-.2*math.exp(-abs(T-1)*.4),sway,0),head=(K(T,(0,.16),(12,.02),(26,-.12)),sway*1.4,K(T,(0,-.2),(5,-.35),(12,0))),look=(K(T,(0,-.3),(5,-.9),(12,0)),K(T,(0,-.3),(14,.1),(26,.9))),
               lid=(K(T,(0,.35),(14,.45),(24,.8)),K(T,(0,.35),(14,.5),(24,.8))),brow=(1.3,1.3),mouth=(K(T,(0,.55),(14,.25),(26,.85)),-.85,.7),L=(l_,(0,0,0),1),R=(r_,(0,0,0),1),pL=(-1,.2,-.3),pR=(1,.2,-.3),drop=dr,legs=(.8*math.sin(ph)*run,-.8*math.sin(ph)*run))
-            aim((.1,-5.2+.5*ss(t/40),1.95),(.06,0,1.88))
+            aim((.1,-6.1+.6*ss(t/40),1.95),(.04,0,1.76))
 if MODE=='swirl':
     man=Man();rnd=random.Random(7);vs=[]
     for c in('F6574A','3578D8','6FBF4B','F2B52E'):
@@ -239,10 +271,11 @@ if MODE=='swirl':
     for i in range(46):
         d=ct if i%9==5 else gb if i%5 in(1,3) else vs[i%4];o=bpy.data.objects.new('i',d);C.collection.objects.link(o);lb=None
         if d!=ct:
-            tx_=CODES[ne%5] if d!=gb else ['CHERY TIGGO\nQR019CHA','JAC J7\nVT3S','LIFAN MYWAY','CHERY TIGGO\nCVT25'][ng%4]
+            tx_=CODES[ne%len(CODES)] if d!=gb else BOXES[ng%len(BOXES)]
             if d==gb:ng+=1;ne-=1
             z=marks();label(tx_,'lab',.24);k_=label(tx_,'lbk',.24);k_.location=(.012,-.014,-.012);k_.data.offset=.016;lb=merge(z);ne+=1
-        its.append((o,34+i*3.4,i*2.399+rnd.uniform(-.2,.2),[rnd.uniform(-1,1) for _ in range(3)],rnd.uniform(.8,1.05),lb))
+        if lb:lb['t']=tx_
+        its.append((o,34+i*3.4,i*2.399+rnd.uniform(-.2,.2),[rnd.uniform(-1,1) for _ in range(3)],rnd.uniform(.95,1.2),lb))
     NI=1100;HALF=7.;RIM=3.9;yy,xx=np.mgrid[-HALF:HALF:NI*1j,-HALF:HALF:NI*1j];RR=np.hypot(xx,yy)+1e-3;TT=np.arctan2(yy,xx);LG=np.log(RR+.25)
     GI=[None]
     bpy.ops.mesh.primitive_plane_add(size=2*HALF,location=(0,0,0));disk=C.object;mm=bpy.data.materials.new('d');mm.use_nodes=True;nt=mm.node_tree;p=nt.nodes['Principled BSDF'];a=nt.nodes.new
@@ -304,8 +337,20 @@ if MODE=='swirl':
                 if lb:lb.hide_render=True
                 continue
             if lb:
-                k=o.matrix_basis.to_scale()[0];lb.matrix_basis=X.Translation(o.matrix_basis@V((0,0,.33))+cr@V((0,.62*k,.45*k)))@cr.to_4x4()@X.Diagonal((k,k,k,1))
+                k=o.matrix_basis.to_scale()[0];c0=o.matrix_basis@V((0,0,.33));z_=min(1.0,k)*max(.62,min(2.1,(c0-cam.location).length/6.2));lb.matrix_basis=X.Translation(c0+cr@V((0,.5*k+.2*z_,.45*k)))@cr.to_4x4()@X.Diagonal((z_,z_,z_,1))
 import time;t0=time.time();n=0
+if os.environ.get('CHECK') and MODE=='swirl':
+    from bpy_extras.object_utils import world_to_camera_view as W2C
+    from collections import Counter
+    seen=Counter()
+    for f in frames:
+        pose(f);C.view_layer.update()
+        for o,_,_,_,_,lb in its:
+            if lb is None or lb.hide_render:continue
+            q=[W2C(sc,cam,lb.matrix_world@V(c)) for c in lb.bound_box];xs=[p.x for p in q];ys=[p.y for p in q];h=(max(ys)-min(ys))*1280/(1+lb['t'].count('\n'))
+            if q[0].z>0 and min(xs)>.01 and max(xs)<.99 and min(ys)>.02 and max(ys)<.86 and h>17:seen[lb['t'].replace('\n',' ')]+=1
+    for c in CODES+[b.replace('\n',' ') for b in BOXES]:print('SEEN',c,round(seen[c]/24,2),'s')
+    sys.exit()
 sel=[int(x) for x in os.environ['F'].split(',')] if os.environ.get('F') else frames[::STEP]
 for f in sel:
     if f not in frames:continue
