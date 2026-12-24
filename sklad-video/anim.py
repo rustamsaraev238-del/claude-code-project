@@ -258,7 +258,7 @@ if MODE=='ware':
             go=min(1,t/13);go=1-(1-go)**1.6;ph=t*.85;run=1-ss((t-8)/6);x=-2.1*(1-go);T=t-14
             fa=max(0,(T-24)/19)**2.1;sway=.1*math.sin(T*.42)*ss(T/6)*(1-ss((T-22)/6)) if T>0 else 0;lift=ss((T-26)/11)
             r_=V((.52,-.1,.68)).lerp(V((.85,-.35,1.75)),lift)+V((0,-.35*math.sin(ph),.12))*run;l_=V((-.52,-.1,.68)).lerp(V((-.85,-.35,1.75)),lift)+V((0,.35*math.sin(ph),.12))*run
-            man.pose(root=X.Translation((x,0,.08*abs(math.cos(ph))*run))@Euler((0,0,.8*run)).to_matrix().to_4x4()@piv((0,.12,0),(-1.15*fa,sway*.8,0)),sq=.02*pant-.05*math.exp(-abs(T)*.4),lean=(.12*(1-lift)-.2*math.exp(-abs(T-1)*.4),sway,0),head=(K(T,(0,.16),(12,.02),(26,-.12)),sway*1.4,K(T,(0,-.2),(5,-.35),(12,0))),look=(K(T,(0,-.3),(5,-.9),(12,0)),K(T,(0,-.3),(14,.1),(26,.9))),
+            man.pose(root=X.Translation((x,0,.08*abs(math.cos(ph))*run))@Euler((0,0,.8*run)).to_matrix().to_4x4()@X.Translation((0,-.95*fa,0))@piv((0,.12,0),(-1.15*fa,sway*.8,0)),sq=.02*pant-.05*math.exp(-abs(T)*.4),lean=(.12*(1-lift)-.2*math.exp(-abs(T-1)*.4),sway,0),head=(K(T,(0,.16),(12,.02),(26,-.12)),sway*1.4,K(T,(0,-.2),(5,-.35),(12,0))),look=(K(T,(0,-.3),(5,-.9),(12,0)),K(T,(0,-.3),(14,.1),(26,.9))),
               lid=(K(T,(0,.35),(14,.45),(24,.8)),K(T,(0,.35),(14,.5),(24,.8))),brow=(1.3,1.3),mouth=(K(T,(0,.55),(14,.25),(26,.85)),-.85,.7),L=(l_,(0,0,0),1),R=(r_,(0,0,0),1),pL=(-1,.2,-.3),pR=(1,.2,-.3),drop=dr,legs=(.8*math.sin(ph)*run,-.8*math.sin(ph)*run))
             aim((.1,-6.1+.6*ss(t/40),1.95),(.04,0,1.76))
 if MODE=='swirl':
