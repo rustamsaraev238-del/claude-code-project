@@ -1,4 +1,4 @@
-import bpy, math, random
+import bpy, math, random, os
 import numpy as np
 from mathutils import Vector as V, Matrix as M, Euler
 R=math.radians
@@ -32,7 +32,16 @@ def plaid():
     r=n.new('ShaderNodeValToRGB');r.color_ramp.interpolation='CONSTANT';e=r.color_ramp.elements
     e[0].color=lin('#c4152a');e[1].position=.75;e[1].color=lin('#1d1418');x=e.new(.4);x.color=lin('#7a1020')
     l.new(d.outputs[0],r.inputs[0]);l.new(r.outputs[0],b.inputs['Base Color']);_m['plaid']=m;return m
-def mesh(name,vs,fs,mt,parent=None,mw=None,uvs=None,smooth=True):
+CACHE={}
+def inst(me,name,mw):
+    o=bpy.data.objects.new(name,me); o['tag']=TAG[0] or ''; bpy.context.scene.collection.objects.link(o)
+    if mw is not None: o.matrix_world=mw
+    return o
+def mesh(name,vs,fs,mt,parent=None,mw=None,uvs=None,smooth=True,key=None):
+    o=_mesh(name,vs,fs,mt,parent,mw,uvs,smooth)
+    if key is not None: CACHE[key]=o.data; o.data.use_fake_user=True
+    return o
+def _mesh(name,vs,fs,mt,parent=None,mw=None,uvs=None,smooth=True):
     me=bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in vs],[],fs); 
     if uvs is not None:
         ul=me.uv_layers.new(name='UVMap')
@@ -57,7 +66,9 @@ def superell(rx,ry,rz,e1=.6,e2=.6,nu=48,nv=32):
     t,p=grid(nu,nv); x=rx*sp(np.cos(p),e1)*sp(np.cos(t),e2); y=ry*sp(np.cos(p),e1)*sp(np.sin(t),e2); z=rz*sp(np.sin(p),e1)
     return np.stack([x,y,z],-1).reshape(-1,3)
 def blob(r,mt,mw,e=.8,e2=None,n=(32,20)):
-    return mesh('blob',superell(*r,e,e2 or e,*n),gridfaces(*n),mt,mw=mw)
+    k=('blob',tuple(round(x,4) for x in r),e,e2,n,mt.name)
+    if k in CACHE: return inst(CACHE[k],'blob',mw)
+    return mesh('blob',superell(*r,e,e2 or e,*n),gridfaces(*n),mt,mw=mw,key=k)
 def T(x,y=0,z=0): return M.Translation((x,y,z)) if not hasattr(x,'x') else M.Translation(x)
 def rot(x=0,y=0,z=0): return Euler((R(x),R(y),R(z))).to_matrix().to_4x4()
 def bez(pts,n=24):
@@ -68,7 +79,8 @@ def bez(pts,n=24):
             t=k/n; a,b,c,d=P[i-1:i+3]
             o.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
     o.append(P[-2]); return o
-def tube(path,rad,mt,nu=20,cap=True,uvs=1,name='tube',squash=1):
+def tube(path,rad,mt,nu=20,cap=True,uvs=1,name='tube',squash=1,mw=None,key=None):
+    if key in CACHE: return inst(CACHE[key],name,mw)
     n=len(path); vs=[];uv=[]; L=0; up=None
     fr=[]
     for i,p in enumerate(path):
@@ -86,18 +98,18 @@ def tube(path,rad,mt,nu=20,cap=True,uvs=1,name='tube',squash=1):
         for k in range(nu):
             a=2*math.pi*k/nu; vs.append(p+t*off+u*math.cos(a)*r+s*math.sin(a)*r*squash)
             uv.append((k/nu*4,(p-path[0]).length*7+.2))
-    return mesh(name,vs,gridfaces(nu,len(ks)),mt,uvs=uv)
+    return mesh(name,vs,gridfaces(nu,len(ks)),mt,uvs=uv,mw=mw,key=key)
 def ss(a,b,x): 
     t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 
 HX,HY,HZ=.235,.205,.255
-def headpt(NU=224,NV=150):
+def headpt(NU=400,NV=268):
     vs=superell(HX,HY,HZ,.62,.62,NU,NV)
     return vs
-def shell(vs,mask,thick,mt,mw,NU=224,NV=150):
+def shell(vs,mask,thick,mt,mw,NU=400,NV=268,key=None):
     c=np.array([0,0,0]); d=vs/np.linalg.norm(vs,axis=1,keepdims=True)
-    k=np.sqrt(np.clip(mask,0,1)); disp=vs+d*(thick*k-.012*(mask<=0))[:,None]
-    return mesh('shell',disp,gridfaces(NU,NV,mask>0),mt,mw=mw)
+    k=np.clip(mask,0,1)**.62; disp=vs+d*(thick*k-.004*(mask<=0))[:,None]
+    return mesh('shell',disp,gridfaces(NU,NV,mask>0),mt,mw=mw,key=key)
 
 CH=dict(
  A=dict(skin='#e2a583',hair='#a5865c',beard='#7d5f40',iris='#7f99a3',top='#26221f',bottom='#1c1b1d',shoe='#0f0f10',w=1.18,belly=.05,hs='short',sleeve='short',bs='full',ink='line'),
@@ -108,10 +120,12 @@ CH=dict(
  F=dict(skin='#e6ab88',hair='#a8683a',beard=None,iris='#6f8a72',top='#17171b',bottom='#7e9bb1',shoe='#ecebe6',w=.92,belly=0,hs='curly',sleeve='short',ink='yellow'))
 
 def hand(pos,dirv,skin,kind='open',side=1,palm=V((0,0,-1)),s=1):
+    cnt=[0]
     d=dirv.normalized(); n=(palm-d*palm.dot(d)); n=(n if n.length>.05 else d.orthogonal()).normalized(); w=d.cross(n)
     mw=M((( w.x,d.x,n.x,pos.x),(w.y,d.y,n.y,pos.y),(w.z,d.z,n.z,pos.z),(0,0,0,1)))@M.Scale(s,4)
     blob((.045,.05,.026),skin,mw@T(0,.035,0),.7)
-    def fing(pts,r): tube([mw@V(p) for p in bez(pts,6)],lambda t:r*s*(1-.15*t),skin,nu=12)
+    def fing(pts,r):
+        cnt[0]+=1; tube(bez(pts,6),lambda t:r*(1-.15*t),skin,nu=12,mw=mw,key=('f',kind,side,cnt[0],skin.name))
     if kind in('fist','thumb'):
         for i in range(4):
             x=(-.034+.0225*i); fing([(x,.07,-.006),(x,.092,.022),(x,.062,.042),(x,.04,.03)],.0135)
@@ -127,9 +141,12 @@ def ik(a,b,l1,l2,pole):
     x=(l1*l1-l2*l2+L*L)/(2*L); h=math.sqrt(max(l1*l1-x*x,0)); p=pole-u*pole.dot(u); p=p.normalized() if p.length>1e-3 else u.orthogonal()
     return a+u*x+p*h,b
 
-def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,Lk='open',Rk='open',mouth='neutral',lid=.35,look=0,brow=0,legs='sit',Ld=None,Rd=None,pose=None,Lp=None,Rp=None,lookz=0,only=None):
+def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,Lk='open',Rk='open',mouth='neutral',lid=.35,look=0,brow=0,legs='sit',Ld=None,Rd=None,pose=None,Lp=None,Rp=None,lookz=0,only=None,Lh=None,Rh=None,twist=0,st=None,feet=None,cross=0):
     """faces -Y at yaw 0. head=(yaw,pitch,roll). L=+x hand (char's left), Rr=-x. targets in chest-local coords"""
-    c=CH[k]; w=c['w']
+    c=CH[k]; w=c['w']; Lpm=Rpm=None
+    if Lh is not None:
+        pose=None; un=(rot(z=twist)@rot(x=lean,y=side)).inverted(); u3=un.to_3x3()
+        L=un@V(Lh[0][:3]);Ld=u3@V(Lh[0][3:6]);Lpm=u3@V(Lh[0][6:9]);Lk=Lh[1]; Rr=un@V(Rh[0][:3]);Rd=u3@V(Rh[0][3:6]);Rpm=u3@V(Rh[0][6:9]);Rk=Rh[1]
     if not sit:
         L=L or (.40*w,-.10,-.02); Rr=Rr or (-.40*w,-.10,-.02)
     elif pose:
@@ -142,8 +159,8 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
     TAG[0]=k+':torso'
     skin=mat(c['skin'],.5,sss=.12); hairm=mat(c['hair'],.5); 
     topm=plaid() if c['top']=='PLAID' else mat(c['top'],.85,sheen=.25); bot=mat(c['bottom'],.85,sheen=.15)
-    hip=.535 if sit else .72
-    root=T(*loc)@rot(z=yaw); chest=root@T(0,0,hip)@rot(x=lean,y=side)
+    hip=(.535 if sit else .72) if st is None else .535+.185*st
+    root=T(*loc)@rot(z=yaw); chest=root@T(0,0,hip)@rot(z=twist)@rot(x=lean,y=side)
     # torso: rings
     n,nu=(110,520) if c['ink']=='open' else (22,56); TH=.56
     def ring(t,grow=0):
@@ -155,18 +172,20 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
         vs=[];uv=[];ks=[]
         for j in range(n+1):
             t=j/n; wd,dp=ring(t,grow)
+            if ('t',k,grow) in CACHE: break
             for i in range(nu):
                 a=2*math.pi*i/nu; x=wd*sp(math.cos(a),.78); y=dp*sp(math.sin(a),.78)
                 if y<0: y-=c['belly']*.6*math.exp(-((t-.33)/.28)**2)
                 z=t*TH
                 keep=True if maskf is None else maskf(x,y,t)
                 ks.append(keep); vs.append((x,y,z)); uv.append((x*7+(.5 if y>0 else 0),z*7))
+        if ('t',k,grow) in CACHE: return inst(CACHE[('t',k,grow)],'torso',chest)
         fs=[f for f in gridfaces(nu,n+1) if all(ks[q] for q in f)]
         if maskf is None: fs.append(tuple(range(n*nu,n*nu+nu)));fs.append(tuple(range(nu-1,-1,-1)))
-        o=mesh('torso',vs,fs,mt,mw=chest,uvs=uv); return o
+        o=mesh('torso',vs,fs,mt,mw=chest,uvs=uv,key=('t',k,grow)); return o
     if c['ink']=='open':
         torso(0,mat('#cfc8ba',.9)); o=torso(.016,topm,lambda x,y,t:not(y<0 and abs(x)<.03+.075*(1-abs(t-.45))))
-        o['tag']='';md=o.modifiers.new('s','SOLIDIFY');md.thickness=.018;md.offset=0
+        o['tag']='';o['dyn']=1;md=o.modifiers.new('s','SOLIDIFY');md.thickness=.018;md.offset=0
         for x,t,a,b,col in((0,.5,.05,.04,'#5d7f93'),(-.02,.47,.03,.028,'#c58a3c'),(.022,.54,.022,.02,'#3a332e'),(0,.4,.045,.012,'#3a332e'),(.0,.62,.04,.01,'#c58a3c')): bpy.context.view_layer.update(); PR.append((x,t,a,b,col))
         for s in(-1,1):
             pts=[(s*.12,.05,TH+.0),(s*.13,-.05,TH-.005),(s*.075,-.125*w,TH-.075)]
@@ -203,15 +222,19 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
     tube([chest@V((0,.01,TH-.09)),chest@V((0,.0,TH+.02)),hm@V((0,.02,-HZ*.7))],lambda t:.085,skin,cap=False)
     TAG[0]=k+':head'
     # head
-    vs=headpt(); n1=vs/np.array([HX,HY,HZ]); taper=1-.0*n1[:,2]; 
+    HC=('hair',k) in CACHE
+    if HC:
+        for q_ in('head','beard','hair'):
+            if (q_,k) in CACHE: inst(CACHE[(q_,k)],'shell',hm)
+    vs=headpt() if not HC else np.zeros((1,3)); n1=vs/np.array([HX,HY,HZ]); taper=1-.0*n1[:,2]; 
     face=vs.copy(); face[:,0]*=1+.05*(-n1[:,2]*(1 if k in'AC' else -.6)); 
-    mesh('head',face,gridfaces(224,150),skin,mw=hm)
+    if not HC: mesh('head',face,gridfaces(400,268),skin,mw=hm,key=('head',k))
     u=n1[:,0];f=-n1[:,1];v=n1[:,2]; au=np.abs(u)
     for s in(-1,1):
         em=hm@T(s*(HX+.012),.015,-.02)@rot(z=s*-15); blob((.024,.042,.056),skin,em,.95); blob((.008,.022,.034),mat('#b9785a',.6),em@T(s*.02,-.008,0),1)
     mz=-.44
     fr=lambda x,z: -HY*(1-abs(x/HX)**3.2)**(1/3.2)*min(1,(1-abs(z/HZ)**3.2)**(1/3.2)) # approx front surface
-    if c['beard']:
+    if c['beard'] and not HC:
         bm=mat(c['beard'],.6)
         edge=-.2+.0*au; lim=np.interp(np.arctan2(au,f),[0,.35,.75,1.05,1.35,1.7,3.2],[-.2,-.25,-.34,-.16,.12,.2,.2])
         m=ss(0,.16,lim-v)*ss(-.35,.05,f)
@@ -219,20 +242,21 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
         # cheek dip
         lump=1+.10*np.sin(u*19+v*7)*np.sin(v*17)+.05*np.sin(u*43)
         th=(.020+(.05 if k in 'AC' else .032)*ss(-.45,-1.0,v)*ss(-.1,.7,f))*lump*(1.12 if k in 'AC' else .95)
-        bv=face.copy(); shell(bv,m,th,bm,hm)
-    # hair
-    front=ss(-.1,.5,f)
-    H=dict(short=(.50,.034),short2=(.56,.032),back=(.60,.045),messy=(.42,.06),curly=(.34,.05))[c['hs']]
-    hl=np.where(f>.35,H[0]-(np.where(au>.72,(au-.72)*2.0,0)),np.where(f>-.25,-.02+.15*(f>0.1),-.62))
-    # smooth angular interpolation of hairline
-    a=np.arctan2(au,f); hl=np.interp(a,[0,.72,.98,1.25,1.65,2.1,3.2],[H[0],H[0]+(.04 if c['hs']!='curly' else -.05),.16,-.05,-.0 if True else 0,-.55,-.7])
-    if c['hs']=='short2': hl=hl+np.where(a<.95,.10*np.abs(np.sin(a*3)),0)
-    if c['hs']in('curly','messy'): hl=hl+.05*np.sin(u*17)*(a<.9)
-    m=ss(0,.12,v-hl); topw=ss(.35,.9,v)
-    ph=dict(short=.10*np.sin(u*26+3*f)*topw,short2=.10*np.sin(u*22+4*f)*topw,back=.13*np.sin(u*15+1.2*np.sin(f*3))*topw,messy=.24*np.sin(u*11+4*f)*np.cos(f*7+u*3),curly=.26*np.sin(u*20+2+3*f)*np.sin(f*17+1)+.14*np.sin(v*19+u*11))[c['hs']]
-    ex=dict(short=.018*topw,short2=.018*topw*(1+u*.4),back=.065*topw*(1-.35*f)+.035*topw*ss(.2,.9,f),messy=.05*topw*(1+.35*u),curly=.045*topw+.012)[c['hs']]
-    th=(H[1]*(.55+.45*ss(-.1,.4,v))+ex)*(1+ph)
-    shell(face,m,th,hairm,hm)
+        bv=face.copy(); shell(bv,m,th,bm,hm,key=('beard',k))
+    if not HC:
+        # hair
+        front=ss(-.1,.5,f)
+        H=dict(short=(.50,.034),short2=(.56,.032),back=(.60,.045),messy=(.42,.06),curly=(.34,.05))[c['hs']]
+        hl=np.where(f>.35,H[0]-(np.where(au>.72,(au-.72)*2.0,0)),np.where(f>-.25,-.02+.15*(f>0.1),-.62))
+        # smooth angular interpolation of hairline
+        a=np.arctan2(au,f); hl=np.interp(a,[0,.72,.98,1.25,1.65,2.1,3.2],[H[0],H[0]+(.04 if c['hs']!='curly' else -.05),.16,-.05,-.0 if True else 0,-.55,-.7])
+        if c['hs']=='short2': hl=hl+np.where(a<.95,.10*np.abs(np.sin(a*3)),0)
+        if c['hs']in('curly','messy'): hl=hl+.05*np.sin(u*17)*(a<.9)
+        m=ss(0,.12,v-hl); topw=ss(.35,.9,v)
+        ph=dict(short=.10*np.sin(u*26+3*f)*topw,short2=.10*np.sin(u*22+4*f)*topw,back=.13*np.sin(u*15+1.2*np.sin(f*3))*topw,messy=.24*np.sin(u*11+4*f)*np.cos(f*7+u*3),curly=.26*np.sin(u*20+2+3*f)*np.sin(f*17+1)+.14*np.sin(v*19+u*11))[c['hs']]
+        ex=dict(short=.018*topw,short2=.018*topw*(1+u*.4),back=.065*topw*(1-.35*f)+.035*topw*ss(.2,.9,f),messy=.05*topw*(1+.35*u),curly=.045*topw+.012)[c['hs']]
+        th=(H[1]*(.55+.45*ss(-.1,.4,v))+ex)*(1+ph)
+        shell(face,m,th,hairm,hm,key=('hair',k))
     # eyes
     for s in(-1,1):
         ez=.055; ex_=s*.092; ey=fr(ex_,ez)-.0; E_=hm@T(ex_,ey+.004,ez)@rot(z=s*14)
@@ -252,7 +276,8 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
         d=.012 if mouth=='smirk' else 0
         tube(bez([Mx@V((-.048,.004,.0)),Mx@V((0,-.003,-d*.8)),Mx@V((.05,.004,d))],8),lambda t:.0062,dk,nu=10)
     else:
-        W,Hh=dict(open=(.05,.024),smile=(.074,.036),o=(.03,.026))[mouth]
+        if isinstance(mouth,tuple): mouth,W,Hh=mouth
+        else: W,Hh=dict(open=(.05,.024),smile=(.074,.036),o=(.03,.026))[mouth]
         nn=26;pts=[]
         for i in range(nn):
             a=2*math.pi*i/nn; x=W*sp(math.cos(a),.7); z=Hh*sp(math.sin(a),.8)
@@ -260,7 +285,7 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
             pts.append((x,z))
         vs2=[(x,-.007+.02*(x/.1)**2,z) for x,z in pts]+[(x*1.0,.02,z) for x,z in pts]
         mesh('mouth',vs2,[tuple(range(nn))]+[(i,(i+1)%nn,nn+(i+1)%nn,nn+i) for i in range(nn)],dk,mw=Mx,smooth=False)
-        if mouth in('smile','open'): blob((W*.72,.005,.0065),mat('#f4efe4',.3),Mx@T(0,-.006,.006 if mouth=='smile' else Hh*.62),.5)
+        if mouth in('smile','open') and Hh>.013: blob((round(W*.72,3),.005,.0065),mat('#f4efe4',.3),Mx@T(0,-.006,.006 if mouth=='smile' else Hh*.62),.5)
     # arms
     if only=='head': return hm
     shx=ring(.76)[0]-.03
@@ -275,7 +300,7 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
         else:
             cut=int(len(P)*.46); tube(P,lambda t:.05*(1-.25*t)*(.8+.2*w),skin); tube(P[:cut],lambda t:r*(1.0+.08*t),topm)
             if k=='A': tube(P[-4:-2],lambda t:.043,mat('#2a2320',.5,metal=.3))
-        hand(chest@(hd),(chest.to_3x3()@(V(dv) if dv else hd-el)),skin,kind,side=(1 if s<0 else -1),palm=chest.to_3x3()@(V((0,1,0)) if kind=='thumb' else V((0,0,-1)) if dv else V((-s*.8,-.1 if kind!='thumb' else .6,-.5))),s=1.12)
+        hand(chest@(hd),(chest.to_3x3()@(V(dv) if dv else hd-el)),skin,kind,side=(1 if s<0 else -1),palm=chest.to_3x3()@(Lpm if s>0 else Rpm) if Lpm is not None else (V((0,1,0)) if kind=='thumb' else V((0,0,-1)) if dv else V((-s*.8,-.1 if kind!='thumb' else .6,-.5))),s=1.12)
     TAG[0]=k+':pelvis'
     # legs
     pel=root@T(0,0,hip+.02); blob((.2*w,.15*w,.11),bot,pel,.7)
@@ -284,7 +309,15 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
         P=[root@V(p) for p in bez([(s*.1*w,0,hip+.0),V((s*.1*w,0,hip)).lerp(V(knee),.55),knee,V(knee).lerp(V(foot),.5),foot],10)]
         tube(P,lambda t:(.1-.032*t)*(.8+.2*w),bot)
         sm=mat(c['shoe'],.6); fm=root@T(V(foot))@rot(z=ta); blob((.055,.115,.045),sm,fm@T(0,-.055,-.035),.7); blob((.058,.12,.014),mat('#e9e4d8' if k!='A' else '#1a1a1a',.7),fm@T(0,-.055,-.068),.5)
-    if legs=='sit': 
+    if st is not None:
+        l_=.45-.12*st
+        for s,f in((1,feet[0]),(-1,feet[1])):
+            h=V((s*.1*w,0,hip)); f=V(f); kn,_=ik(h,f,max(l_,(f-h).length/1.98),max(l_,(f-h).length/1.98),V((s*.12,-1,.35)))
+            if cross and s==1: 
+                e=cross; kn=kn.lerp(V((.30*w,-.36,hip+.13)),e); f=f.lerp(V((-.20,-.40,hip+.225)),e)+V((.0,-.16,.10))*(4*e*(1-e)); leg(s,kn,f,10-90*e)
+            elif cross and s==-1: leg(s,kn.lerp(V((-.15*w,-.44,hip)),cross),f,-10)
+            else: leg(s,kn,f,s*10)
+    elif legs=='sit': 
         for s in(-1,1): leg(s,(s*.175*w,-.44,hip),(s*.18*w,-.47,.085),s*12)
     elif legs in('cross','crossR'):
         q=1 if legs=='cross' else -1
@@ -435,7 +468,7 @@ def check(eps=.012):
             for va,_,la,ha,oa in G[a]:
                 for vb,tb,lb,hb,ob in G[b]:
                     if any(ha[i]<lb[i] or hb[i]<la[i] for i in range(3)): continue
-                    for p in va[::3]:
+                    for p in va[::(3 if len(va)<9000 else 31)]:
                         if any(p[i]<lb[i] or p[i]>hb[i] for i in range(3)): continue
                         if a in sh and b.split(':')==[a.split(':')[0],'torso'] and (p-sh[a]).length<.27: continue
                         if a in sh and b.split(':')==[a.split(':')[0],'head'] and (p-sh[a]).length<.16: continue
@@ -447,7 +480,7 @@ def check(eps=.012):
             if m: bad.append((round(m*100,1),a,b,tuple(round(x,2) for x in at)))
     return sorted(bad,reverse=True)
 def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True); _m.clear(); _leaf.clear(); SEAT.clear(); SHO.clear(); TAG[0]=None
+    bpy.ops.wm.read_factory_settings(use_empty=True); _m.clear(); _leaf.clear(); CACHE.clear(); SEAT.clear(); SHO.clear(); TAG[0]=None
     s=bpy.context.scene; w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True
     b=w.node_tree.nodes['Background']; b.inputs[0].default_value=lin('#4a5a78'); b.inputs[1].default_value=.22
 def camera(loc,to,lens,roll=0,fstop=None,focus=None):
@@ -457,7 +490,7 @@ def camera(loc,to,lens,roll=0,fstop=None,focus=None):
     if fstop: c.dof.use_dof=True;c.dof.aperture_fstop=fstop;c.dof.focus_distance=(V(focus or to)-V(loc)).length
 def render(path,w=540,h=960,spp=48,threads=0):
     s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samples=spp;s.cycles.use_denoising=True;s.cycles.denoiser='OPENIMAGEDENOISE'
-    s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.06;s.cycles.max_bounces=4;s.cycles.sample_clamp_indirect=4
+    s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.06;s.cycles.max_bounces=4;s.cycles.sample_clamp_indirect=4;s.cycles.denoising_prefilter='FAST';s.cycles.denoising_quality=os.environ.get('DQ','HIGH');s.cycles.use_auto_tile=False
     s.render.resolution_x=w;s.render.resolution_y=h;s.render.resolution_percentage=100
     s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';s.view_settings.exposure=.35
     if threads: s.render.threads_mode='FIXED';s.render.threads=threads
