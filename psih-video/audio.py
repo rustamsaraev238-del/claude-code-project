@@ -16,7 +16,7 @@ for s in sc:
     a=say(s['who'],s['say']); d=len(a)/SR; v0=t+s['pre']; words=[]; W=s['sub'].split(); L=[len(w)+1.5 for w in W]; c=v0
     for w,l in zip(W,L): e=c+d*l/sum(L); words.append([round(c,3),round(e,3),w]); c=e
     clips.append((v0,a)); T=s['pre']+d+s['post']; T=round(T*12)/12
-    out.append(dict(id=s['id'],who=s['who'],t=round(t,4),d=round(T,4),v0=round(v0,3),vd=round(d,3),words=words)); t+=T
+    out.append(dict(id=s['id'],who=s['who'],say=s['say'],t=round(t,4),d=round(T,4),v0=round(v0,3),vd=round(d,3),words=words)); t+=T
 N=int(t*SR); vo=np.zeros(N+SR); fx=vo.copy(); mu=vo.copy(); tt=lambda d:np.arange(int(d*SR))/SR
 def add(b,at,a,g=1): i=max(0,int(at*SR)); a=a[:max(0,len(b)-i)]; b[i:i+len(a)]+=a*g
 for c,a in clips: add(vo,c,a)
@@ -25,11 +25,11 @@ def thump(f=50): x=tt(.45); return np.sin(2*np.pi*(f*x+7*(1-np.exp(-x*28))))*np.
 def whoosh(d=.35): x=tt(d); return np.convolve(rng.normal(size=len(x)),np.ones(14)/14,'same')*np.sin(np.pi*x/d)**2*2
 def bell(f,d=1.4): x=tt(d); return sum(np.sin(2*np.pi*f*k*x)*np.exp(-x*(3+k))/k for k in(1,2,3))*.5
 # alarm + racing pulse until the button; silence; then a relaxed groove
-x=tt(g0-.45); f=np.where((x%.9)<.45,620,470); add(fx,0,np.tanh(2*np.sin(2*np.pi*np.cumsum(f)/SR))*np.minimum(1,x*4),.085)
+x=tt(Q['button']['v0']+Q['button']['vd']); f=np.where((x%.9)<.45,620,470); add(fx,0,np.tanh(2*np.sin(2*np.pi*np.cumsum(f)/SR))*np.minimum(1,x*4),.085)
 b=0
-while b<g0-.6:
+while b<Q['button']['v0']+Q['button']['vd']-.1:
     add(mu,b,thump(46),.8); add(mu,b+.14,thump(40),.45); y=tt(.2); add(mu,b+.21,np.sin(2*np.pi*(110 if int(b/.84)%2 else 104)*y)*np.exp(-y*9),.25); b+=.42
-P=g0-.62; add(fx,P,thump(60),1.6); y=tt(.05); add(fx,P,rng.normal(size=len(y))*np.exp(-y*90),.5); y=tt(.7); add(fx,P+.05,np.sin(2*np.pi*(420*y-270*y*y))*np.exp(-y*4),.3)
+P=Q['button']['v0']+Q['button']['vd']; add(fx,P,thump(60),1.6); y=tt(.05); add(fx,P,rng.normal(size=len(y))*np.exp(-y*90),.5); y=tt(.7); add(fx,P+.05,np.sin(2*np.pi*(420*y-270*y*y))*np.exp(-y*4),.3)
 bt=60/104/2; root=[45,45,50,43]; i=0
 while g0+.1+i*bt<t:
     at=g0+.1+i*bt; r=root[(i//8)%4]; h=440*2**((r-12-69)/12); y=tt(bt*1.3)

@@ -30,6 +30,7 @@ M=dict(
  cap=mat('cap',(.035,.075,.085),px=.055), capd=mat('capd',(.015,.03,.036)), tie=mat('tie',(.05,.10,.11)),
  tooth=mat('tooth',(.82,.78,.62),var=.18), brass=mat('brass',(.75,.42,.08),rough=.4,metal=.4),
  skinM=mat('skinM',(.40,.27,.52),var=.45), skindM=mat('skindM',(.20,.11,.30)), suit=mat('suit',(.03,.10,.13),px=.055), suitd=mat('suitd',(.012,.045,.06),px=.055), hairM=mat('hairM',(.012,.012,.022)), roll=mat('roll',(.62,.57,.47)),
+ tongue=mat('tongue',(.55,.10,.12)),
  sweat=mat('sweat',(.45,.80,.95),rough=.08,emit=.25,var=.1),
  metal=mat('metal',(.30,.29,.30),px=.07,rough=.45,metal=.5), dark=mat('dark',(.075,.06,.07),px=.07), alu=mat('alu',(.34,.33,.34),px=.06,rough=.4,metal=.45),
  con=mat('con',(.17,.13,.145),px=.07), cond=mat('cond',(.06,.045,.055),px=.07), wall=mat('wall',(.13,.08,.09),px=.16), rack=mat('rack',(.13,.075,.08),px=.08),
@@ -77,6 +78,7 @@ def ball(c,s,m,par=None,seg=12,rg=8,rot=(0,0,0)):
 
 def poly(pts,y0,y1,m,par):
     n=len(pts); return obj('poly',[(x,y0+abs(x)*.35,z) for x,z in pts]+[(x,y1+abs(x)*.35,z) for x,z in pts],[tuple(range(n)),tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],m,par)
+RT=lambda a,x:Matrix.Rotation(a,3,x)
 def hand(par,side,curl,spread,m):
     loft([(-.27,.135,.05,0,0),(-.14,.13,.06,0,0),(0,.075,.055,0,0)],m,8,par,jit=.004)
     for k in range(4):
@@ -85,6 +87,43 @@ def hand(par,side,curl,spread,m):
         tube(P,[.036,.036,.034,.026],m,4,par,1,V((1,0,0)))
     tube([(-side*.09,0,-.07),(-side*.17,-.06,-.14),(-side*.20,-.12,-.23),(-side*.18,-.16,-.31)],[.042,.04,.036,.026],m,4,par,1,V((0,1,0)))
 class Char: pass
+LU,LV=12,7
+def grid(nu,nv,m,par,loc):
+    n=nu+1; o=obj('lid',[(i*.01,j*.01,0) for j in range(nv+1) for i in range(n)],[(j*n+i,j*n+i+1,(j+1)*n+i+1,(j+1)*n+i) for j in range(nv) for i in range(nu)],m,par,loc); return o
+def setverts(o,vs): o.data.vertices.foreach_set('co',[x for v in vs for x in v]); o.data.update()
+def setlid(o,er,deg):  # lid edge elevation in degrees: 75 wide open, 0 half, -70 shut
+    a,b,vs=er*1.07,.125+.035,[]
+    for j in range(LV+1):
+        p=math.radians(125+(deg-125)*j/LV)
+        for i in range(LU+1): u=-math.pi/2+math.pi*i/LU; vs.append((a*math.sin(u),-b*math.cos(u)*math.cos(p),a*math.cos(u)*math.sin(p)))
+    setverts(o,vs)
+# mouth shapes: half width, opening, corner lift, upper teeth, lower teeth
+VIS=dict(A=(.155,.25,0,1,0),O=(.095,.20,0,.35,0),U=(.060,.10,0,0,0),E=(.175,.15,.01,1,0),I=(.195,.085,.02,1,1),M=(.150,.0,0,0,0),F=(.150,.045,0,1,0),C=(.150,.075,0,1,.5))
+LET={**dict.fromkeys('ая','A'),**dict.fromkeys('оё','O'),**dict.fromkeys('ую','U'),**dict.fromkeys('эе','E'),**dict.fromkeys('иый','I'),**dict.fromkeys('мбп','M'),**dict.fromkeys('фв','F')}
+NM=9
+class Mouth:
+    def __init__(m,par,y,skew,k):
+        m.y,m.skew,m.k=y,skew,k; n=2*NM; mk=lambda q:obj('mouth',[(i*.01,0,(i%3)*.01) for i in range(n)],[(i,i+1,n-2-i,n-1-i) for i in range(NM-1)],q,par)
+        m.lip,m.blk,m.ton=mk('lip'),mk('blk'),mk('tongue'); m.up=[box((0,0,0),(.04,.02,.04),'tooth',par) for _ in range(6)]; m.lo=[box((0,0,0),(.04,.02,.04),'tooth',par) for _ in range(6)]
+    def set(m,v,rest):
+        w,o,c,tu,tl=v; w*=m.k; c+=rest
+        f=lambda x:max(0,1-(x/w)**2)**.6; zu=lambda x:.035+.18*o*f(x)+c*(x/w)**2+m.skew*x; zl=lambda x:.030-.82*o*f(x)+c*(x/w)**2+m.skew*x
+        X=[-w+2*w*i/(NM-1) for i in range(NM)]; Y=lambda x,d,z:m.y+d+abs(x)*.35+max(0,-z)*.10
+        def line(e,d,lo=zl,hi=zu):
+            g=1+e/w; return [(x*g,Y(x*g,d,0),hi(x)+e*(.45+.55*f(x))) for x in X]+[(x*g,Y(x*g,d,lo(x)),lo(x)-e*(.45+.55*f(x))) for x in reversed(X)]
+        setverts(m.lip,line(.024,0)); setverts(m.blk,line(.0,-.010)); open_=o>.02
+        m.blk.hide_render=not open_
+        m.ton.hide_render=o<.12; setverts(m.ton,line(-.02,-.014,hi=lambda x:zl(x)+.30*o*f(x)))
+        for row,T,amt in((0,m.up,tu),(1,m.lo,tl)):
+            for i,q in enumerate(T):
+                x=(i-2.5)/2.5*w*.74; g=zu(x)-zl(x); h=min(.052,g*.47)*amt; q.hide_render=not open_ or h<.008
+                z=zu(x)-h/2 if row==0 else zl(x)+h/2; q.scale=(w*.74/2.5/.04*.93,.5,max(.01,h/.04)); q.location=(x,Y(x,-.020,z),z)
+def viseme(sn,fr):  # letters of the line spread over the voiced frames -> mouth shape for this frame
+    a,b=int(sn['v0']*12),int(math.ceil((sn['v0']+sn['vd'])*12)); mo=T['mouth']; on=[f for f in range(a,min(b,len(mo))) if mo[f]>.10]
+    if fr not in on: return None
+    L=[LET.get(q,'C') for q in sn['say'].lower() if q.isalpha() and q not in 'ьъ']; k=len(L)/len(on); i=on.index(fr); q=L[int(i*k):max(int(i*k)+1,int((i+1)*k))]
+    pr='AOEUMIFC'; q=min(q,key=pr.index); n=L[min(len(L)-1,int((i+1)*k))]; g=.75+.45*mo[fr]
+    v=[.82*x+.18*y for x,y in zip(VIS[q],VIS[n])] if q!='M' else list(VIS['M']); v[1]*=g*(1.3 if sn['who']=='P' else 1.1); return v
 def character(kind):
     P=kind=='P'; c=Char(); random.seed(4 if P else 11)
     sk,sd,cl,cd_=('skin','skind','jac','jacd') if P else ('skinM','skindM','suit','suitd')
@@ -92,15 +131,14 @@ def character(kind):
     w=1 if P else 1.10
     if P: J=[(-.02,.17,.15,0,-.12),(.07,.25,.24,0,-.08),(.22,.31,.33,0,-.01),(.42,.36,.38,0,.02),(.62,.375,.40,0,.03),(.84,.39,.41,0,.04),(1.02,.36,.38,0,.05)]
     else: J=[(-.04,.22,.17,0,-.15),(.05,.33,.27,0,-.08),(.20,.375,.34,0,-.01),(.42,.38,.38,0,.02),(.62,.38,.40,0,.03),(.84,.385,.41,0,.04),(1.0,.35,.37,0,.05)]
-    loft(J,sk,12,H,jit=.007); c.pup=[]; c.lid=[]; c.brow=[]; c.sweat=[]
+    c.skull=loft(J,sk,12,H,jit=.007); c.base=[tuple(v.co) for v in c.skull.data.vertices]; c.pup=[]; c.lid=[]; c.brow=[]; c.sweat=[]
     ex,ey,ez,er=(.185,-.335,.63,.165) if P else (.17,-.325,.62,.125)
     for s in(-1,1):
         loft([(-.15,.03,.05,0,0),(-.06,.055,.10,s*.02,0),(.07,.075,.13,s*.05,.02),(.15,.04,.08,s*.05,.03)],sk,7,H,(s*.385*(1 if P else 1.02),.03,.50),jit=.006)
         loft([(-.07,.02,.03,0,0),(.03,.03,.06,s*.02,0),(.09,.02,.04,s*.03,0)],sd,6,H,(s*.435,-.06,.51))
         ball((s*ex,ey+.02,ez-.015),(er*1.12,.09,er*1.06),sd,H,10,6); ball((s*ex,ey,ez),(er,.125,er),'eye',H,12,8)
-        p=box((s*ex,ey-.127,ez-.005),(.05,.03,.055),'blk',H); p['h']=(s*ex,ez-.005); c.pup.append(p)
-        L=[(math.sin(math.pi/2*i/5)*er*1.07,max(.01,math.cos(math.pi/2*i/5))*er*1.07,max(.01,math.cos(math.pi/2*i/5))*.137,0,0) for i in range(6)]
-        c.lid.append(loft(L,sd,12,H,(s*ex,ey,ez)))
+        p=box((s*ex,ey-.127,ez-.005),(.05,.014,.055),'blk',H); p['h']=(s*ex,ez-.005); c.pup.append(p)
+        c.lid.append(grid(LU,LV,sd,H,(s*ex,ey,ez))); c.eye=(er,ey)
         if P: b=tube([(s*.36,-.37,.72),(s*.22,-.50,.815),(s*.07,-.52,.90)],[.022,.040,.026],'hair',5,H)
         else: b=tube([(s*.33,-.37,.80),(s*.20,-.47,.835),(s*.06,-.47,.79)],[.022,.048,.036],'hairM',5,H)
         c.brow.append(b)
@@ -110,16 +148,8 @@ def character(kind):
             loft([(.60-.05*(k%2),.012,.02,x+s*.02,y-.02),(.74,.05,.09,x+s*.01,y),(.95,.05,.10,x,y)],'hair' if P else 'hairM',6,H,jit=.012)
     n=1 if P else 1.12
     obj('nose',[(-.035,-.40,.70),(.035,-.40,.70),(-.085*n,-.38,.40),(.085*n,-.38,.40),(0,-.60,.42),(0,-.47,.69),(0,-.40,.365)],[(0,5,4,2),(5,1,3,4),(2,4,6),(4,3,6),(0,1,5),(0,2,6,3,1)],sk,H)
-    MO=c.MO=empty((0,-.355,.20),H); c.lo=empty((0,0,0),MO)
-    if P:
-        poly([(-.215,-.075),(-.15,.045),(-.07,.085),(.07,.085),(.15,.045),(.215,-.075),(.10,-.095),(-.10,-.095)],-.055,.06,'lip',MO)
-        poly([(-.185,-.062),(-.135,.03),(-.065,.062),(.065,.062),(.135,.03),(.185,-.062),(.09,-.075),(-.09,-.075)],-.062,.05,'blk',MO)
-        for i in range(6): x=(i-2.5)*.048; h=.056-.0096*abs(i-2.5); box((x,-.066+abs(x)*.35,.057-abs(x)*.28-h/2),(.043,.02,h),'tooth',MO)
-        for i in range(7): x=(i-3)*.045; box((x,-.066+abs(x)*.35,-.045),(.040,.02,.045),'tooth',c.lo)
-    else:  # lopsided grin and moustache
-        poly([(-.17,.0),(-.06,.012),(.08,.02),(.20,.075),(.17,-.02),(.07,-.075),(-.06,-.07),(-.14,-.04)],-.045,.06,'lip',MO)
-        poly([(-.14,-.006),(-.06,.0),(.08,.008),(.175,.05),(.15,-.012),(.065,-.058),(-.055,-.054),(-.115,-.034)],-.052,.05,'blk',MO)
-        for i in range(6): x=(i-2.3)*.045; box((x,-.056+abs(x)*.35,-.012+max(0,x)*.17),(.041,.02,.026),'tooth',MO)
+    MO=c.MO=empty((0,-.355,.17 if P else .185),H); c.mouth=Mouth(MO,-.062,0 if P else .16,1.05 if P else .95)
+    if not P:
         for s in(-1,1): tube([(s*.01,-.445,.30),(s*.10,-.44,.305),(s*.20,-.38,.27),(s*.27,-.33,.315)],[.035,.05,.034,.008],'hairM',5,H)
         for q in ((0,-.10,1.02,.40,.40,.16),(-.12,-.22,1.10,.27,.24,.15),(.12,-.26,1.14,.30,.25,.17),(.0,-.33,1.17,.24,.20,.13),(.05,.10,1.08,.33,.33,.17)): ball(q[:3],q[3:],'hairM',H,8,5,(random.uniform(-.2,.2),.12,random.random()))
     if P:
@@ -148,16 +178,18 @@ def character(kind):
     def arm(name,side,pts,cuff,wr,rot,curl,spread):
         g=empty((0,0,0),root); s=side; X=lambda p:(p[0]*s,p[1],p[2])
         tube([X(p) for p in [(.46,.09,-.60),(.66,.06,-.72)]+pts],[.17,.20,.18,.175,.15,.13],cl,8,g); tube([X(p) for p in cuff],[.147,.147],cd_,8,g)
-        h=empty(X(wr),g); h.rotation_euler=(rot[0],rot[1]*s,rot[2]*s); hand(h,-1 if name in('press','raise') else s,curl,spread,sk); c.arm[name+('L' if s<0 else 'R')]=(g,h)
+        h=empty(X(wr),g); h.rotation_euler=rot(s).to_euler(); hand(h,-s,curl,spread,sk); c.arm[name+('L' if s<0 else 'R')]=(g,h)
     up=[(.88,0,-1.04),(.97,-.16,-1.12),(.91,-.28,-.74),(.80,-.30,-.30)]
     if P:
-        arm('press',-1,[(.86,-.02,-1.10),(.84,-.22,-1.26),(.60,-.62,-1.12),(.42,-.84,-1.0)],[(.44,-.82,-1.01),(.37,-.90,-.965)],(.36,-.90,-.965),(-.75,.45,-.25),(-.10,-.35,-.35),.12)
-        for s in(-1,1): arm('panic',s,up,[(.81,-.30,-.34),(.785,-.30,-.24)],(.78,-.30,-.24),(math.pi+.12,.18,.15),(-.15,-.35,-.3),.25)
+        arm('press',-1,[(.86,-.02,-1.10),(.84,-.22,-1.26),(.60,-.62,-1.12),(.42,-.84,-1.0)],[(.44,-.82,-1.01),(.37,-.90,-.965)],(.36,-.90,-.965),lambda s:RT(-s*.45,'Z')@RT(-1.0,'X')@RT(math.pi,'Z'),(.12,.30,.30),.10)
+        for s in(-1,1): arm('panic',s,up,[(.81,-.30,-.34),(.785,-.30,-.24)],(.78,-.30,-.24),lambda s:RT(-.10,'X')@RT(math.pi-s*.16,'Y'),(.10,.32,.30),.35)
     else:
-        arm('palm',1,up,[(.81,-.30,-.34),(.785,-.30,-.24)],(.78,-.30,-.24),(math.pi+.12,.12,.1),(-.05,-.08,-.08),.35)
-    for s in(-1,1): arm('down',s,[(.84,.02,-1.15),(.88,-.02,-1.45),(.84,-.12,-1.85),(.80,-.2,-2.1)],[(.81,-.18,-2.05),(.79,-.2,-2.15)],(.79,-.2,-2.15),(0,0,0),(-.2,-.3,-.3),.1)
+        arm('palm',1,up,[(.81,-.30,-.34),(.785,-.30,-.24)],(.78,-.30,-.24),lambda s:RT(-.06,'X')@RT(math.pi-s*.08,'Y'),(.03,.07,.07),.30)
+    for s in(-1,1): arm('down',s,[(.84,.02,-1.15),(.88,-.02,-1.45),(.84,-.12,-1.85),(.80,-.2,-2.1)],[(.81,-.18,-2.05),(.79,-.2,-2.15)],(.79,-.2,-2.15),lambda s:RT(-s*math.pi/2,'Z'),(.2,.3,.3),.1)
     return c
 P_=character('P'); M_=character('M')
+GR=empty((0,0,0)); tube([(1.75,-.55,.10),(1.15,-.75,-.38),(.42,-.90,-.72)],[.21,.18,.14],'suit',8,GR); tube([(.47,-.89,-.70),(.36,-.91,-.745)],[.158,.158],'suitd',8,GR)
+gh=empty((.36,-.95,-.72),GR); gh.scale=(1.18,)*3; gh.rotation_euler=(RT(-.50,'Y')@RT(.95,'X')@Matrix(((0,0,1),(1,0,0),(0,1,0)))).to_euler(); hand(gh,1,(.40,.75,.70),.0,'skinM')
 # ---------- console
 K=empty((0,-1.12,-1.74)); K.rotation_euler=(.16,0,0)
 box((0,0,-.25),(5,1.25,.5),'con',K); box((0,-.02,.012),(1.10,.88,.06),'cond',K)
@@ -254,17 +286,19 @@ r.use_persistent_data=True; sc.view_settings.view_transform='AgX'; sc.view_setti
 def show(o,v):
     o.hide_render=not v
     for k in o.children: show(k,v)
-def pose(c,at,rot=(0,0,0),look=(0,0),lid=-1.25,brow=0,mouth=0,arms=(),t=0,jit=0,nod=0):
+def pose(c,at,rot=(0,0,0),look=(0,0),lid=72,brow=0,mouth=0,arms=(),t=0,jit=0,nod=0,vis=None,rest_=None):
     j=lambda k,a:a*math.sin(t*k)*jit
     c.root.location=(at[0]+j(41,.012),at[1],at[2]+j(33,.008)); c.root.rotation_euler=(0,0,at[3])
     c.H.rotation_euler=(rot[0]+nod*mouth*.10+j(37,.015),rot[1]+j(29,.02),rot[2]+j(23,.02))
-    for p in c.pup: p.location.x=p['h'][0]+look[0]; p.location.z=p['h'][1]+look[1]; p.location.y=(-.462 if c is P_ else -.452)+2.2*(look[0]**2+look[1]**2)
-    for l in c.lid: l.rotation_euler=(lid,0,0)
-    for s,b in zip((-1,1),c.brow): b.location=(0,0,brow if not isinstance(brow,tuple) else brow[0 if s<0 else 1])
+    er,ey=c.eye; bl=(t+(0 if c is P_ else 1.1))%2.6; bl=1 if bl<.09 else .5 if bl<.18 else 0; lid+=(-72-lid)*bl if lid>-60 else 0
+    for p in c.pup: x,z=look[0]*er/.165,look[1]*er/.165; p.location=(p['h'][0]+x,ey-.125*math.sqrt(max(.05,1-(x*x+z*z)/er**2))-.004,p['h'][1]+z)
+    for l in c.lid: setlid(l,er,lid)
+    br=brow if isinstance(brow,tuple) else (brow,brow)
+    for k,b in enumerate(c.brow): b.location=(0,0,br[k]+.045*mouth)
+    v=vis or (rest_ if rest_ else VIS['M']); c.mouth.set(v,-.055 if c is P_ else .02)
+    J=max(0,v[1]-.05)*.75; setverts(c.skull,[(x,y,z-J*max(0,min(1,(.20-z)/.16))*(1 if y<.12 else .3)) for x,y,z in c.base])
     if c is P_:
-        c.MO.scale=(1-.12*mouth,1,.85+.75*mouth); c.lo.location=(0,0,(.006 if int(t*12)%2 else -.004)*jit)
         for d in c.sweat: u=(t*.55+d['i']*.37)%1; d.location.z=d['z']-u*(.13 if d['z']>.7 else .05); d.scale=(min(1,u*5),)*3
-    else: c.MO.scale=(1-.06*mouth,1,.75+1.1*mouth)
     for k,(g,h) in c.arm.items(): show(g,k in arms)
 T=json.load(open(D+'/timing.json')); SC=T['scenes']
 es=lambda x:(lambda u:u*u*(3-2*u))(max(0,min(1,x)))
@@ -275,35 +309,37 @@ def setup(fr):
     for o,k in((P_.root,'P'),(M_.root,'M'),(HE,'E'),(HG,'G')): show(o,k in vis)
     show(K,i not in('engine','gearbox')); B.location.z=.09
     red=i in('wide','face','button'); light(0 if red else (es(l/.35) if i=='boss' else 1),t,red)
-    pn=dict(t=t,mouth=talkP,jit=1)
+    v=viseme(s,fr); vP=v if s['who']=='P' else None; vM=v if s['who']=='M' else None; show(GR,i=='button')
+    pn=dict(t=t,mouth=talkP,jit=1,vis=vP,rest_=(.150+.012*(fr%2),0,0,0,0))
     if i=='wide':
         k=math.sin(t*7); pose(P_,(0,0,0,0),(.02,.05*k,.22*math.sin(t*5)),(.05*k,0),arms=('panicL','panicR'),**pn)
-        for n,q in(('panicL',-1),('panicR',1)): P_.arm[n][0].location=(q*(-.05),0,.10*math.sin(t*15+q)); P_.arm[n][1].rotation_euler.y=q*(.18+.12*math.sin(t*19))
+        for n,q in(('panicL',-1),('panicR',1)): P_.arm[n][0].location=(q*(-.05),0,.10*math.sin(t*15+q)+.06*talkP); P_.arm[n][1].rotation_euler=(RT(-.10,'X')@RT(math.pi-q*(.16+.10*math.sin(t*19)),'Y')).to_euler()
         shoot((0,-6.3+.35*u,-.10),(0,0,-.17),33.5)
     elif i=='face':
         q=.055 if int(l*3.2)%2 else -.055; pose(P_,(0,0,0,0),(.03,.06,.10*(1 if q>0 else -1)),(q,-.01),arms=('panicL','panicR'),**pn)
         shoot((.12,-3.3+.35*u,.42),(.0,-.2,.54),40,.07-.03*u,(0,-.4,.6),.45)
     elif i=='button':
-        hit=s['v0']+s['vd']-s['t']+.04; d=es((l-hit+.16)/.16); pose(P_,(.02,0,0,0),(-.18,0,0),(0,-.06),arms=('pressL','downR'),**pn)
-        P_.arm['pressL'][0].location=(.12,-.06,.20+.025*math.sin(t*38)*(1-d)-.29*d); B.location.z=.09-.075*d
-        sh=.03*math.exp(-9*max(0,l-hit))*math.sin(l*70) if l>hit else 0
-        shoot((.50-.1*u,-4.35,-.62+sh),(-.05,-1.1,-1.50+sh),36,-.05,(-.02,-1.3,-1.5),.6)
-        if l>hit: light(es((l-hit-.1)/.5)*.25,t,False); [setattr(x,'energy',x.energy*max(.12,1-3*(l-hit))) for x in(keyL,fill,r1,r2,bk,bk2,cl)]
+        hit=s['v0']+s['vd']-s['t']+.02; d=es((l-hit+.45)/.45); k=max(0,l-hit); pose(P_,(.02,0,0,0),(-.18,0,0),(0,-.06),arms=('pressL','downR'),**pn)
+        jolt=.05*math.exp(-7*k)*math.cos(k*30) if l>hit else 0; lift=.10*es((k-.25)/.4)
+        off=(.12+jolt,-.06,.26+.025*math.sin(t*38)*(1-d)-.20*d+lift); P_.arm['pressL'][0].location=off
+        g=es((l-hit+.22)/.22); GR.location=(off[0]-.30+1.7*(1-g),off[1]+.02,off[2]-.03+.45*(1-g)); 
+        shoot((.50-.1*u,-4.35,-.50+jolt*.4),(-.02,-1.1,-1.36),35,-.05,(-.1,-1.15,-1.1),.5)
+        if l>hit: light(.45*es(k/.5),t,k<.1)
     elif i=='boss':
-        pose(M_,(0,.0,0,-.10+.06*u),(-.05,.05,.12-.14*es(l/1.6)),(.02,0),lid=-.12,brow=(0,.05*es(l/.6)),mouth=talkM,arms=('downL','palmR'),t=t,nod=1)
+        pose(M_,(0,.0,0,-.10+.06*u),(-.05,.05,.12-.14*es(l/1.6)),(.02,0),lid=18,brow=(0,.05*es(l/.6)),mouth=talkM,vis=vM,arms=('downL','palmR'),t=t,nod=1)
         M_.arm['palmR'][0].location=(0,0,-.35*(1-es(l/.5))); shoot((-.35+.25*u,-5.7+.4*u,-.45),(0,0,-.02),33.5,.02)
     elif i=='engine': HE.rotation_euler=(0,0,-.55+.5*u); shoot((-.45+.3*u,-6.3+.4*u,.55),(0,-.6,.42),33.5,.03,(0,-1.1,-.2),.4)
     elif i=='gearbox': HG.rotation_euler=(0,0,.75-.65*u); shoot((.45-.3*u,-6.3+.4*u,.55),(0,-.6,.42),33.5,-.03,(0,-1.0,-.2),.4)
     elif i=='two':
-        pose(P_,(-.72,.0,-.08,.22),(.0,.10,.42),(.05,.01),lid=-.10,brow=.04,mouth=talkP,arms=('downL','downR'),t=t)
-        pose(M_,(.74,.12,.08,-.2),(-.04,.04,-.12),(.0,0),lid=-.15,brow=0,arms=('downL','downR'),t=t); shoot((0,-7.1+.2*u,.05),(0,0,-.10),33.5)
+        pose(P_,(-.72,.0,-.08,.22),(.0,.10,.42),(.05,.01),lid=28,brow=.04,mouth=talkP,vis=vP,arms=('downL','downR'),t=t)
+        pose(M_,(.74,.12,.08,-.2),(-.04,.04,-.12),(.0,0),lid=16,brow=0,arms=('downL','downR'),t=t); shoot((0,-7.1+.2*u,.05),(0,0,-.10),33.5)
     elif i=='smirk':
-        a=es((l-.15)/.35); pose(M_,(0,0,0,0),(.03,-.07,.10-.10*a),(-.045*(1-a),0),lid=-.05-.12*a,brow=(0,.075*a),mouth=talkM,arms=('downL','downR'),t=t,nod=1)
+        a=es((l-.15)/.35); pose(M_,(0,0,0,0),(.03,-.07,.10-.10*a),(-.045*(1-a),0),lid=14+10*a,brow=(0,.075*a),mouth=talkM,vis=vM,arms=('downL','downR'),t=t,nod=1)
         shoot((-.15,-3.35+.3*u,.30),(.0,-.2,.46),40,-.05,(0,-.4,.6),.45)
     else:
-        e=es((l-1.3)/.5)-es((l-2.5)/.6)   # breathes out on "выдыхайте"
-        pose(P_,(-.70,0,-.05-.05*e,.12),(.02+.10*e,.05,-.02),lid=-.35+.75*e,brow=.05,mouth=.5*e,arms=('downL','downR'),t=t)
-        pose(M_,(.74,.12,.08,-.12),(0,-.03,.02),lid=-.15,brow=(0,.05),mouth=talkM,arms=('downL','downR'),t=t,nod=1); shoot((0,-6.9+.45*es(u),-.35),(0,0,.12),33.5)
+        q=s['v0']+s['vd']-s['t']; e=es((l-q)/.35)-es((l-q-.95)/.3)   # breathes out after the last line
+        pose(P_,(-.70,0,-.05-.05*e,.12),(.02+.10*e,.05,-.02),lid=34-106*e,brow=.05,mouth=0,vis=(.075,.07*e,0,0,0) if e>.2 else None,arms=('downL','downR'),t=t)
+        pose(M_,(.74,.12,.08,-.12),(0,-.03,.02),lid=16,brow=(0,.05),mouth=talkM,vis=vM,arms=('downL','downR'),t=t,nod=1); shoot((0,-6.9+.45*es(u),-.35),(0,0,.12),33.5)
 if __name__=='__main__':
     A=sys.argv[1:]; out=A[0]; r.resolution_percentage=int(A[1]); c.samples=int(A[2])
     for f in map(int,A[3:]):
