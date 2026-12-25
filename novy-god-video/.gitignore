@@ -1,0 +1,6 @@
+node_modules/
+package-lock.json
+*.wav
+*.mp4
+*.onnx
+lips.json
