@@ -1,5 +1,5 @@
 import numpy as np,wave
-SR=44100;D=478/24;N=int(D*SR);rng=np.random.default_rng(3);mu=np.zeros(N+SR);fx=np.zeros(N+SR);F=lambda f:f/24
+SR=44100;D=690/24;N=int(D*SR);rng=np.random.default_rng(3);mu=np.zeros(N+SR);fx=np.zeros(N+SR);F=lambda f:(f+min(60,max(0,f-54))+max(0,f-330))/24  # top view and carousel run at half speed
 tt=lambda d:np.arange(int(d*SR))/SR
 def add(b,t,a,g=1):
     i=int(max(0,t)*SR);a=a[:max(0,len(b)-i)];b[i:i+len(a)]+=a*g
@@ -40,7 +40,7 @@ x=tt(.75);add(fx,F(298),np.convolve(rng.normal(size=len(x)),np.ones(9)/9,'same')
 x=tt(.75);add(fx,F(312),np.sin(2*np.pi*np.cumsum(1250-850*(x/.75)**1.3+18*np.sin(2*np.pi*7*x))/SR)*np.sin(np.pi*x/.75)**.6,.2)
 add(fx,F(331),thump(45,.6,7),1.7);add(fx,F(331),noise(.25,16,12),.8)
 # carousel: rising sweep, then fairground organ waltz that speeds up
-x=tt(1.3);add(fx,F(343),np.sin(2*np.pi*np.cumsum(120*2**(x*2.1))/SR)*(x/1.3)**2*.5+np.convolve(rng.normal(size=len(x)),np.ones(6)/6,'same')*(x/1.3)**2,.35)
+x=tt(1.3);add(fx,F(367)-1.3,np.sin(2*np.pi*np.cumsum(120*2**(x*2.1))/SR)*(x/1.3)**2*.5+np.convolve(rng.normal(size=len(x)),np.ones(6)/6,'same')*(x/1.3)**2,.35)
 t=F(367);i=0;add(fx,t,thump(48,.6,6),1.2);add(fx,t,noise(.9,5,2),.22)
 wm=[76,79,84,83,79,76,77,81,86,84,81,77,74,77,83,81,79,77,76,79,84,88,84,79];wc=[(48,(60,64,67)),(48,(60,64,67)),(53,(60,65,69)),(53,(60,65,69)),(43,(59,62,65)),(43,(59,62,65)),(48,(60,64,67)),(48,(60,64,67))]
 while t<D-.1:

@@ -198,7 +198,7 @@ if MODE=='ware':
     d_=bpy.data.lights.new('tl','AREA');d_.energy=150;d_.size=2.5;d_.color=(1,.9,.76);o=bpy.data.objects.new('tl',d_);o.location=(-1.5,-5,5.5);o.rotation_euler=(V((0,-2.8,0))-V(o.location)).to_track_quat('-Z','Y').to_euler();C.collection.objects.link(o);topset.append(o)
     for l,p in((V((-2.6,-2.6,3.6)),150),):area(l,(0,0,1.5),p,1.2,(1,.86,.68))
     area((2.8,-3,2),(0,0,1.4),50,3,(.75,.87,1));area((1.6,1.4,3.4),(0,0,1.9),34,.8,(1,.8,.6))
-    bg.inputs[0].default_value=(1,.9,.78,1);bg.inputs[1].default_value=.26;cd.lens=43;frames=list(range(A,A+W))
+    bg.inputs[0].default_value=(1,.9,.78,1);bg.inputs[1].default_value=.26;cd.lens=43;frames=sorted(list(range(A,A+W))+[f+.5 for f in range(A,A+TT_)])  # top view at half speed
     def pose(f):
         t=f-A;i=0
         while t>=CUT[i][2]:t-=CUT[i][2];i+=1
@@ -287,7 +287,7 @@ if MODE=='swirl':
     bpy.ops.mesh.primitive_torus_add(major_radius=RIM+.1,minor_radius=.13,major_segments=128);rimo=[fin(C.object,'rim')];bpy.ops.mesh.primitive_torus_add(major_radius=RIM+.02,minor_radius=.025,location=(0,0,.12),major_segments=128);rimo.append(fin(C.object,'rim2'))
     props=[]
     for x,y,rz in((-1.75,1.9,.2),(1.8,1.3,-.3),(1.7,-2.0,.15),(-1.8,-1.7,-.1)):o=bpy.data.objects.new('c',ct);C.collection.objects.link(o);props.append((o,x,y,rz))
-    area((-2.5,-2.5,6),(0,0,0),330,1.6,(1,.9,.78));area((3.5,3,5),(0,0,0),120,3,(.6,.72,1));bg.inputs[0].default_value=(1,.9,.8,1);cd.lens=40;frames=list(range(A+W,A+W+E))
+    area((-2.5,-2.5,6),(0,0,0),330,1.6,(1,.9,.78));area((3.5,3,5),(0,0,0),120,3,(.6,.72,1));bg.inputs[0].default_value=(1,.9,.8,1);cd.lens=40;frames=[A+W+i/2 for i in range(2*E)]  # carousel at half speed
     lights=[o for o in bpy.data.objects if o.type=='LIGHT'];le=[o.data.energy for o in lights]
     def floor(t,w):
         rot=w*1.6;ph=3*TT-5.6*LG+rot*3;bl=.5+.5*np.cos(ph);line=bl**40;glow=bl**7;r1=max(0,(t-22)/26)**1.6*8;m1=np.clip((r1-RR)/.5,0,1)
@@ -351,10 +351,10 @@ if os.environ.get('CHECK') and MODE=='swirl':
             if q[0].z>0 and min(xs)>.01 and max(xs)<.99 and min(ys)>.02 and max(ys)<.86 and h>17:seen[lb['t'].replace('\n',' ')]+=1
     for c in CODES+[b.replace('\n',' ') for b in BOXES]:print('SEEN',c,round(seen[c]/24,2),'s')
     sys.exit()
-sel=[int(x) for x in os.environ['F'].split(',')] if os.environ.get('F') else frames[::STEP]
+sel=[float(x) for x in os.environ['F'].split(',')] if os.environ.get('F') else frames[::STEP]
 for f in sel:
     if f not in frames:continue
-    p=f'{OUT}/{f:04d}.png'
+    p=f'{OUT}/{f:06.1f}.png'
     try:os.close(os.open(p+'.lock',os.O_CREAT|os.O_EXCL))
     except FileExistsError:continue
     pose(f);r.filepath=p;bpy.ops.render.render(write_still=True);n+=1
