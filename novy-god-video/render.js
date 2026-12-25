@@ -1,6 +1,6 @@
-// node render.js WORKDIR OUTDIR [t,t,...]   WORKDIR holds lips.json and node_modules/three. Without times renders all 720 frames with 4 pages; finished frames are skipped.
+// node render.js WORKDIR OUTDIR [t,t,...]   WORKDIR holds lips.json and node_modules/three. Without times renders all frames with 4 pages; finished frames are skipped.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const [W, OUT, list] = process.argv.slice(2), N = 720; fs.mkdirSync(OUT, { recursive: true });
+const [W, OUT, list] = process.argv.slice(2), N = 837; fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const run = async (i, n) => {
     const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
