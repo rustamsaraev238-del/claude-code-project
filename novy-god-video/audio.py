@@ -9,7 +9,7 @@ h=441;n=len(v)//h
 e=np.array([(v[i*h:i*h+882]**2).mean()**.5 for i in range(n)])+1e-6;g=np.array([(d[i*160:i*160+320]**2).mean()**.5 if i*160<len(d)-9 else 0 for i in range(n)])
 G=np.convolve(np.clip(1.25*g/e,0,1),np.ones(5)/5,'same')
 # who, source start, source end, start in the new track, lowest gain
-LINES=[('dad',0,4.62,3.0,.15),('bro',4.68,5.72,7.68,.75),('son',5.74,8.14,8.74,.15),('son',9.78,12.97,11.7,.1),('son',13.12,14.26,18.0,.1),('son',25.58,27.86,25.0,.2),('son',28.36,29.4,27.5,.2)]
+LINES=[('dad',0,4.62,3.0,.15),('bro',4.68,5.72,7.68,.75),('son',5.74,8.14,8.74,.15),('son',9.78,10.76,11.7,.1),('bro',10.76,11.99,12.68,.3),('son',12.0,12.97,13.92,.1),('son',13.12,14.26,18.0,.1),('son',25.58,27.86,25.0,.2),('son',28.36,29.4,27.5,.2)]
 vo=np.zeros(N);lips={k:[0]*720 for k in('dad','bro','son')}
 for who,a,b,t,lo in LINES:
     i,j=int(a*SR),int(b*SR);x=v[i:j].copy();k=np.interp(np.arange(i,j)/h,np.arange(n),np.clip(G,lo,1));x*=k
