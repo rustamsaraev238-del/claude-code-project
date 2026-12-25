@@ -263,8 +263,8 @@ window.frame = T0 => {
   { const g = posOf.gran, d = ss((t - 29.05) / .35), b = bot[2]; const a = V(-.86, TY, -.12), e = g.clone().multiplyScalar(.73).setY(TY + .06); b.position.copy(a.lerp(e, d)); b.rotation.z = -.12 * sin(d * PI); }
   food.flame.forEach((m, i) => { m.scale.set(1, 1 + .16 * sin(t * 17 + i * 2), 1); m.rotation.z = .1 * sin(t * 9 + i); }); bulbs.forEach((b, i) => { const on = .5 + .5 * sin(t * 4 + i * 2.1); b.material.color.set(b.c || '#ffe680').multiplyScalar(.55 + .6 * on); });
   confetti(t); drawWindow(t + 1.8); drawClock(t); R.render(S, cam); ox.drawImage(R.domElement, 0, 0);
-  if (t > MID && t < 2.9) caption(['С НОВЫМ ГОДОМ! 🎉'], MID, t, 1.35); else if (t < 14.95) caption(['Вся семья отмечает Новый год,', 'но не подозревает, что старший', 'сын куда-то собирается 🤫'], t < MID ? -9 : 2.9, t, .95);
-  else caption(['POV: я, которого ждут', 'пацаны на снятой хате 😎'], 14.95, t);
+  if (t > MID && t < 2.9) caption(['С НОВЫМ ГОДОМ!'], MID, t, 1.35); else if (t < 14.95) caption(['Вся семья отмечает Новый год,', 'но не подозревает, что старший', 'сын куда-то собирается'], t < MID ? -9 : 2.9, t, .95);
+  else caption(['POV: я, которого ждут', 'пацаны на снятой хате'], 14.95, t);
   return out.toDataURL('image/jpeg', .95);
 };
 await document.fonts.ready; window.ready = true;
