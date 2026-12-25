@@ -1,3 +1,3 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:720,height:1280}});
-const t=['Когда менеджеры оформляют<br>всё больше и больше покупок…','Тем временем работник склада:'];
+const t=['Когда менеджеры оформляют<br>всё больше и больше продаж…','Тем временем работник склада:'];
 for(const i of [0,1]){await p.setContent(`<style>body{margin:0;background:transparent}div{position:absolute;top:112px;left:8px;right:8px;text-align:center;font:800 41px/1.2 Inter,'DejaVu Sans',sans-serif;letter-spacing:-.5px;color:#fff;-webkit-text-stroke:9px #15171c;paint-order:stroke fill;filter:drop-shadow(0 3px 5px #0006)}</style><div>${t[i]}</div>`);await p.screenshot({path:`cap${i}.png`,omitBackground:true})}await b.close()})()
