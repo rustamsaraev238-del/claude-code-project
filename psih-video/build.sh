@@ -10,6 +10,6 @@ n=$("$PY" -c 'import json;print(json.load(open("timing.json"))["frames"])')
 "$PY" scene.py "$W/raw" 67 10 $(seq 1 2 $((n-1))) > "$W/b.log" 2>&1 & b=$!
 wait $a; wait $b
 rm -rf "$W/post"; "$PY" post.py "$W/raw" "$W/post"
-ffmpeg -v error -y -framerate 12 -i "$W/post/%04d.png" -i audio.wav -r 24 -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
+ffmpeg -v error -y -framerate 12 -i "$W/post/%04d.png" -i audio.wav -r 24 -c:v libx264 -preset medium -crf 25 -pix_fmt yuv420p \
   -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
   -c:a aac -b:a 192k -af loudnorm=I=-15:TP=-1.5 -ar 44100 -shortest -movflags +faststart S.MOTORS_panika.mp4
