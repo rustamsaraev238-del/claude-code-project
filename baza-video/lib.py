@@ -5,7 +5,7 @@ R=math.radians
 def lin(h):
     h=h.lstrip('#'); c=[int(h[i:i+2],16)/255 for i in(0,2,4)]
     return tuple((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c)+(1,)
-_m={}; PR=[]
+_m={}; PR=[]; TAG=[None]; SEAT={}; SHO={}
 def mat(col,rough=.55,sheen=0,sss=0,emit=0,metal=0,key=None):
     k=(col,rough,sheen,sss,emit,metal)
     if k in _m: return _m[k]
@@ -39,7 +39,7 @@ def mesh(name,vs,fs,mt,parent=None,mw=None,uvs=None,smooth=True):
         for lp in me.loops: ul.data[lp.index].uv=uvs[lp.vertex_index]
     me.update()
     if smooth: me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
-    me.materials.append(mt); o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o)
+    me.materials.append(mt); o=bpy.data.objects.new(name,me); o['tag']=TAG[0] or ''; bpy.context.scene.collection.objects.link(o)
     if mw is not None: o.matrix_world=mw
     return o
 sp=lambda x,p:np.sign(x)*np.abs(x)**p
@@ -91,10 +91,10 @@ def ss(a,b,x):
     t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 
 HX,HY,HZ=.235,.205,.255
-def headpt(NU=128,NV=88):
+def headpt(NU=224,NV=150):
     vs=superell(HX,HY,HZ,.62,.62,NU,NV)
     return vs
-def shell(vs,mask,thick,mt,mw,NU=128,NV=88):
+def shell(vs,mask,thick,mt,mw,NU=224,NV=150):
     c=np.array([0,0,0]); d=vs/np.linalg.norm(vs,axis=1,keepdims=True)
     k=np.sqrt(np.clip(mask,0,1)); disp=vs+d*(thick*k-.012*(mask<=0))[:,None]
     return mesh('shell',disp,gridfaces(NU,NV,mask>0),mt,mw=mw)
@@ -127,14 +127,25 @@ def ik(a,b,l1,l2,pole):
     x=(l1*l1-l2*l2+L*L)/(2*L); h=math.sqrt(max(l1*l1-x*x,0)); p=pole-u*pole.dot(u); p=p.normalized() if p.length>1e-3 else u.orthogonal()
     return a+u*x+p*h,b
 
-def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,Lk='open',Rk='open',mouth='neutral',lid=.35,look=0,brow=0,legs='sit',Lp=None,Rp=None,lookz=0,only=None):
+def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,Lk='open',Rk='open',mouth='neutral',lid=.35,look=0,brow=0,legs='sit',Ld=None,Rd=None,pose=None,Lp=None,Rp=None,lookz=0,only=None):
     """faces -Y at yaw 0. head=(yaw,pitch,roll). L=+x hand (char's left), Rr=-x. targets in chest-local coords"""
-    c=CH[k]; w=c['w']; skin=mat(c['skin'],.5,sss=.12); hairm=mat(c['hair'],.5); 
+    c=CH[k]; w=c['w']
+    if not sit:
+        L=L or (.40*w,-.10,-.02); Rr=Rr or (-.40*w,-.10,-.02)
+    elif pose:
+        b=.25*c['belly']; un=(rot(x=lean,y=side)).inverted()
+        P=dict(knees=(((.185*w,-.33-b,.175),(-.15,-1,-.12)),((-.185*w,-.33-b,.175),(.15,-1,-.12))),
+               lap=(((.085,-.40-b,.165),(-1,-.35,0)),((-.075,-.42-b,.262),(1,-.35,-.05))))[pose]
+        if L is None: L=un@V(P[0][0]); Ld=un.to_3x3()@V(P[0][1]); Lk='relax0'
+        if Rr is None: Rr=un@V(P[1][0]); Rd=un.to_3x3()@V(P[1][1]); Rk='relax0'
+    if sit: SEAT[k]=(loc,yaw)
+    TAG[0]=k+':torso'
+    skin=mat(c['skin'],.5,sss=.12); hairm=mat(c['hair'],.5); 
     topm=plaid() if c['top']=='PLAID' else mat(c['top'],.85,sheen=.25); bot=mat(c['bottom'],.85,sheen=.15)
-    hip=.5 if sit else .72
+    hip=.535 if sit else .72
     root=T(*loc)@rot(z=yaw); chest=root@T(0,0,hip)@rot(x=lean,y=side)
     # torso: rings
-    n=22;nu=56; TH=.56
+    n,nu=(110,520) if c['ink']=='open' else (22,56); TH=.56
     def ring(t,grow=0):
         wd=(.19+.045*math.sin(math.pi*min(t*1.05,1))**.8+.055*t)*w+grow; dp=(.135+.03*math.sin(math.pi*t))*w+c['belly']*math.exp(-((t-.33)/.28)**2)+grow
         if t>.8: q=(t-.8)/.2; f=math.sqrt(max(1-(q*.93)**2.2,0)); wd=wd*(.33+.67*f); dp*=(.5+.5*f)
@@ -155,7 +166,7 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
         o=mesh('torso',vs,fs,mt,mw=chest,uvs=uv); return o
     if c['ink']=='open':
         torso(0,mat('#cfc8ba',.9)); o=torso(.016,topm,lambda x,y,t:not(y<0 and abs(x)<.03+.075*(1-abs(t-.45))))
-        md=o.modifiers.new('s','SOLIDIFY');md.thickness=.018;md.offset=0
+        o['tag']='';md=o.modifiers.new('s','SOLIDIFY');md.thickness=.018;md.offset=0
         for x,t,a,b,col in((0,.5,.05,.04,'#5d7f93'),(-.02,.47,.03,.028,'#c58a3c'),(.022,.54,.022,.02,'#3a332e'),(0,.4,.045,.012,'#3a332e'),(.0,.62,.04,.01,'#c58a3c')): bpy.context.view_layer.update(); PR.append((x,t,a,b,col))
         for s in(-1,1):
             pts=[(s*.12,.05,TH+.0),(s*.13,-.05,TH-.005),(s*.075,-.125*w,TH-.075)]
@@ -190,10 +201,11 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
     HB=T(0,-.02,TH+.02+HZ*.93)
     hm=chest@rot(y=-side*.6,x=-lean*.6)@HB@T(0,0,-HZ*.8)@rot(z=head[0])@rot(x=head[1])@rot(y=head[2])@T(0,0,HZ*.8)
     tube([chest@V((0,.01,TH-.09)),chest@V((0,.0,TH+.02)),hm@V((0,.02,-HZ*.7))],lambda t:.085,skin,cap=False)
+    TAG[0]=k+':head'
     # head
     vs=headpt(); n1=vs/np.array([HX,HY,HZ]); taper=1-.0*n1[:,2]; 
     face=vs.copy(); face[:,0]*=1+.05*(-n1[:,2]*(1 if k in'AC' else -.6)); 
-    mesh('head',face,gridfaces(128,88),skin,mw=hm)
+    mesh('head',face,gridfaces(224,150),skin,mw=hm)
     u=n1[:,0];f=-n1[:,1];v=n1[:,2]; au=np.abs(u)
     for s in(-1,1):
         em=hm@T(s*(HX+.012),.015,-.02)@rot(z=s*-15); blob((.024,.042,.056),skin,em,.95); blob((.008,.022,.034),mat('#b9785a',.6),em@T(s*.02,-.008,0),1)
@@ -252,46 +264,51 @@ def char(k,loc=(0,0,0),yaw=0,sit=True,lean=0,side=0,head=(0,0,0),L=None,Rr=None,
     # arms
     if only=='head': return hm
     shx=ring(.76)[0]-.03
-    for s,tg,kind,pole in((1,L,Lk,Lp),(-1,Rr,Rk,Rp)):
-        sh=V((s*shx,.0,.76*TH)); tg=V(tg) if tg else V((s*.2*w,-.22,.02))
-        pl=V(pole) if pole else V((s*1,.35,-.55))
-        el,hd=ik(sh,tg,.25,.25,pl); P=[chest@p for p in bez([sh,sh.lerp(el,.5)+V((s*.01,0,.0)),el,el.lerp(hd,.5),hd],10)]
+    for s,tg,kind,pole,dv in((1,L,Lk,Lp,Ld),(-1,Rr,Rk,Rp,Rd)):
+        TAG[0]=k+(':armL' if s>0 else ':armR')
+        sh=V((s*shx,.0,.76*TH)); SHO[TAG[0]]=chest@sh; tg=V(tg) if tg else V((s*.2*w,-.22,.02))
+        pl=V(pole) if pole else V((s*1,.3,-.55 if w<1.2 else -.15))
+        el,hd=ik(sh,tg,.29,.28,pl); P=[chest@p for p in bez([sh,sh.lerp(el,.5)+V((s*.01,0,.0)),el,el.lerp(hd,.5),hd],10)]
         r=.072*(.75+.25*w)
         if c['sleeve']=='long':
             tube(P[:-2],lambda t:r*(1-.33*t),topm); tube(P[-6:-1],lambda t:r*.74,topm); tube(P[-5:],lambda t:.036,skin)
         else:
             cut=int(len(P)*.46); tube(P,lambda t:.05*(1-.25*t)*(.8+.2*w),skin); tube(P[:cut],lambda t:r*(1.0+.08*t),topm)
             if k=='A': tube(P[-4:-2],lambda t:.043,mat('#2a2320',.5,metal=.3))
-        hand(chest@(hd),(chest.to_3x3()@(hd-el)),skin,kind,side=(1 if s<0 else -1),palm=chest.to_3x3()@V((-s*.8,-.1 if kind!='thumb' else .6,-.5)),s=1.12)
+        hand(chest@(hd),(chest.to_3x3()@(V(dv) if dv else hd-el)),skin,kind,side=(1 if s<0 else -1),palm=chest.to_3x3()@(V((0,1,0)) if kind=='thumb' else V((0,0,-1)) if dv else V((-s*.8,-.1 if kind!='thumb' else .6,-.5))),s=1.12)
+    TAG[0]=k+':pelvis'
     # legs
     pel=root@T(0,0,hip+.02); blob((.2*w,.15*w,.11),bot,pel,.7)
     def leg(s,knee,foot,ta=0):
+        TAG[0]=k+(':legL' if s>0 else ':legR')
         P=[root@V(p) for p in bez([(s*.1*w,0,hip+.0),V((s*.1*w,0,hip)).lerp(V(knee),.55),knee,V(knee).lerp(V(foot),.5),foot],10)]
         tube(P,lambda t:(.1-.032*t)*(.8+.2*w),bot)
         sm=mat(c['shoe'],.6); fm=root@T(V(foot))@rot(z=ta); blob((.055,.115,.045),sm,fm@T(0,-.055,-.035),.7); blob((.058,.12,.014),mat('#e9e4d8' if k!='A' else '#1a1a1a',.7),fm@T(0,-.055,-.068),.5)
     if legs=='sit': 
-        for s in(-1,1): leg(s,(s*.17*w,-.36,.5),(s*.17*w,-.38,.085),s*12)
-    elif legs=='cross':  # ankle on knee
-        leg(-1,(-.14*w,-.36,.5),(-.13*w,-.4,.085),-8); leg(1,(.27*w,-.3,.56),(-.08,-.42,.6),-75)
-    elif legs=='crossR':
-        leg(1,(.14*w,-.36,.5),(.13*w,-.4,.085),8); leg(-1,(-.27*w,-.3,.56),(.08,-.42,.6),75)
+        for s in(-1,1): leg(s,(s*.175*w,-.44,hip),(s*.18*w,-.47,.085),s*12)
+    elif legs in('cross','crossR'):
+        q=1 if legs=='cross' else -1
+        leg(-q,(-q*.15*w,-.44,hip),(-q*.15*w,-.47,.085),-q*8); leg(q,(q*.30*w,-.36,hip+.13),(-q*.20,-.40,hip+.225),-q*80)
     elif legs=='stand':
         for s in(-1,1): leg(s,(s*.12*w,-.02,.4),(s*.13*w,0,.085),s*10)
     elif legs=='walk':
         leg(1,(.12,-.16,.42),(.12,-.24,.085),5);leg(-1,(-.12,-.02,.4),(-.12,.2,.12),-5)
     elif legs=='rise':
         for s in(-1,1): leg(s,(s*.15*w,-.24,.44),(s*.16*w,-.1,.085),s*10)
+    TAG[0]=None
     return hm
-def chair(loc,yaw,col='#7f0c22',tan=False):
+def chair(loc,yaw,col='#7f0c22',w=1,name='x'):
+    TAG[0]='chair'+name+':chair'
     m=mat(col,.8,sheen=.8); X=T(*loc)@rot(z=yaw)
-    blob((.36,.31,.1),m,X@T(0,-.02,.4),.55)
-    # curved tub back made of vertical pads
-    for i in range(7):
-        a=R(-100+200*i/6); x=.37*math.sin(a); y=.30*math.cos(a); h=.40-.17*abs(math.sin(a))**2
-        blob((.115,.075,h/2+.05),m,X@T(x,y-.02,.4+h/2)@rot(z=-math.degrees(a),x=-6),.6)
+    sw=w; blob((.30*sw+.06,.27,.085),m,X@T(0,.0,.335),.55)
+    n=9
+    for i in range(n):
+        a=R(-98+196*i/(n-1)); x=(.31*sw+.125)*math.sin(a); y=.33*math.cos(a)*(1 if math.cos(a)>0 else .6)+.02*sw; h=.46-.27*abs(math.sin(a))**2
+        blob((.105*(.8+.2*sw),.06,h/2+.05),m,X@T(x,y,.33+h/2)@rot(z=-math.degrees(a)),.6)
     d=mat('#2a1a14',.5)
     for sx in(-1,1):
-        for sy in(-1,1): tube([X@V((sx*.22,sy*.18,.33)),X@V((sx*.28,sy*.24,0))],lambda t:.022-.008*t,d,nu=10)
+        for sy in(-1,1): tube([X@V((sx*.2*sw,sy*.16,.27)),X@V((sx*.26*sw,sy*.22,0))],lambda t:.022-.008*t,d,nu=10)
+    TAG[0]=None
 def leafmesh(col,edge=None):
     return mat(col,.5,sheen=.1)
 _leaf={}
@@ -384,8 +401,53 @@ def audience(rows=6):
             if random.random()<.4: blob((.19,.12,.27),h,T(x,y-.07,z-.1),.75)
             if random.random()<.2: blob((.08,.08,.08),h,T(x,y,z+.24),.9)
             blob((.3,.17,.28),mat(random.choice(['#2b2733','#23303a','#3a2430','#2a2a2e']),.9),T(x,y,z-.45),.7)
+def check(eps=.012):
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update(); G={}
+    for o in bpy.data.objects:
+        t=o.get('tag','') if o.type=='MESH' else ''
+        if not t: continue
+        vs=[o.matrix_world@v.co for v in o.data.vertices]; b=BVHTree.FromPolygons(vs,[p.vertices[:] for p in o.data.polygons])
+        lo=[min(v[i] for v in vs) for i in range(3)];hi=[max(v[i] for v in vs) for i in range(3)]
+        G.setdefault(t,[]).append((vs,b,lo,hi,o))
+    sh=SHO
+    D=V((.613,.337,.714)).normalized()
+    def inside(b,p):
+        n=0;q=p
+        for _ in range(40):
+            h=b.ray_cast(q,D)
+            if h[0] is None: break
+            n+=1;q=h[0]+D*1e-5
+        return n%2==1
+    def ok(a,b):
+        ca,pa=a.split(':');cb,pb=b.split(':')
+        if ca!=cb: return True
+        S={pa,pb}
+        if pa==pb: return False
+        if S in({'armL','armR'},{'legL','legR'}): return True
+        if pa.startswith('arm') and pb in('torso','head','legL','legR','pelvis'): return True
+        return False
+    bad=[];ks=list(G)
+    for a in ks:
+        for b in ks:
+            if a==b or not(ok(a,b) or (a.split(':')[0]!=b.split(':')[0] and ok(b,a)) or {a.split(':')[1],b.split(':')[1]} in({'armL','armR'},{'legL','legR'})): continue
+            m=0;at=None
+            for va,_,la,ha,oa in G[a]:
+                for vb,tb,lb,hb,ob in G[b]:
+                    if any(ha[i]<lb[i] or hb[i]<la[i] for i in range(3)): continue
+                    for p in va[::3]:
+                        if any(p[i]<lb[i] or p[i]>hb[i] for i in range(3)): continue
+                        if a in sh and b.split(':')==[a.split(':')[0],'torso'] and (p-sh[a]).length<.27: continue
+                        if a in sh and b.split(':')==[a.split(':')[0],'head'] and (p-sh[a]).length<.16: continue
+                        if {a.split(':')[1],b.split(':')[1]}=={'legL','legR'} and a.split(':')[0]==b.split(':')[0]:
+                            c=G[a.split(':')[0]+':pelvis'][0]; 
+                            if (p-sum(c[0],V())/len(c[0])).length<.27: continue
+                        d=tb.find_nearest(p)[3]
+                        if d and d>max(m,eps) and inside(tb,p): m=d;at=p
+            if m: bad.append((round(m*100,1),a,b,tuple(round(x,2) for x in at)))
+    return sorted(bad,reverse=True)
 def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True); _m.clear(); _leaf.clear()
+    bpy.ops.wm.read_factory_settings(use_empty=True); _m.clear(); _leaf.clear(); SEAT.clear(); SHO.clear(); TAG[0]=None
     s=bpy.context.scene; w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True
     b=w.node_tree.nodes['Background']; b.inputs[0].default_value=lin('#4a5a78'); b.inputs[1].default_value=.22
 def camera(loc,to,lens,roll=0,fstop=None,focus=None):

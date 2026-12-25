@@ -11,7 +11,7 @@ def text(d,x,y,t,n,fill,anchor='l',**k):
     for c,f in runs(t,n): d.text((x,y),c,font=f,fill=fill,anchor='ls',**k); x+=f.getlength(c)
 def caption(im,lines):
     W=im.width; sh=Image.new('RGBA',im.size,(0,0,0,0)); d=ImageDraw.Draw(sh); hi=Image.new('RGBA',im.size,(0,0,0,0)); e=ImageDraw.Draw(hi)
-    n=int(W*.088); y=int(im.height*.115)
+    n=int(W*.088); y=int(im.height*.085)
     for l in lines:
         text(d,W/2+1,y+3,l,n,(0,0,0,210),'m',stroke_width=4,stroke_fill=(0,0,0,210)); text(e,W/2,y,l,n,(255,246,222,255),'m',stroke_width=2,stroke_fill=(50,35,25,255)); y+=int(n*1.12)
     im=im.convert('RGBA'); im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(5))); im.alpha_composite(hi); return im.convert('RGB')
