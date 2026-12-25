@@ -27,7 +27,12 @@ def noise(d,k,sm):x=tt(d);return np.convolve(rng.normal(size=len(x)),np.ones(sm)
 # clock ticks, then midnight: chime, party poppers, glasses
 tick=lambda f:thump(f,.05,95)
 for k,t in enumerate((-1.75,-1.4,-1.05)):add(fx,t,tick(1100 if k%2 else 850),.3)
-add(fx,-.7,bell(84,1.6),.25)
+def chime(f=165,d=4.2):  # big tower bell: hum, prime, minor third, fifth, octave and the bright partials of the strike
+    x=tt(d);P=((.5,.55,.7),(1,.8,1.0),(1.19,.75,1.2),(1.5,.35,1.7),(2,1,1.5),(2.01,.5,1.6),(2.52,.4,2.4),(2.67,.35,2.6),(3.01,.45,3.0),(4.1,.35,4.2),(5.4,.22,6),(6.8,.14,9))
+    return sum(g*np.sin(2*np.pi*f*r*x+i*1.7)*np.exp(-x*k) for i,(r,g,k) in enumerate(P))/3.2*np.minimum(1,x*350)+.25*noise(d,70,3)
+bl=np.zeros(N+SR*6)
+for t in(-.7,.6,1.9):i=int((t+OFF)*SR);c=chime();bl[i:i+len(c)]+=c
+q=np.arange(len(bl))/SR-OFF;bl*=np.interp(q,[2.75,3.15,4.6],[1,.22,0]);fx+=bl[:len(fx)]*.62       # the ring dies away under dad's first words
 for t in(-.66,-.52,-.41):add(fx,t,thump(170,.16,34)+0,.55);add(fx,t,noise(.16,60,2),.10)
 for t in(2.02,2.1,2.21):add(fx,t,bell(100,.7)+.6*bell(107,.7),.16)
 for k,t in enumerate((15.0,15.5,16.0,16.45)):add(fx,t,tick(1100 if k%2 else 850),.3)
