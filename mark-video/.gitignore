@@ -1,0 +1,7 @@
+node_modules/
+*.wav
+*.mp4
+*.m4a
+*.task
+raw.json
+motion.json
