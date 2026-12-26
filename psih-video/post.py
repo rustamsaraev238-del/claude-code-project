@@ -10,9 +10,9 @@ def text(im,xy,t,f,a=1):
 def go(p):
     f=int(os.path.basename(p)[:4]); t=(f+.5)/12; im=Image.open(p).convert('RGB').resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(3,70,2)); a=np.asarray(im).astype(np.float32)/255
     b=Image.fromarray((np.clip((a-.55)/.45,0,1)*255).astype('uint8')).resize((W//4,H//4))
-    for r,k in((4,.28),(17,.38)): a=1-(1-a)*(1-k*np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W,H),Image.BILINEAR))/255.)
+    for r,k in((3,.08),(20,.26)): a=1-(1-a)*(1-k*np.asarray(b.filter(ImageFilter.GaussianBlur(r)).resize((W,H),Image.BILINEAR))/255.)
     y,x=np.mgrid[0:H,0:W]; d=((x/W-.5)*2)**2*.5+((y/H-.47)*2)**2*.7; h=np.clip(1-y/(H*.7),0,1)[...,None]
-    a=1-(1-a)*(1-h*np.array([.07,.012,.02] if t<g0 else [.012,.06,.03])); a*=np.clip(1.06-.42*d,0,1)[...,None]; a+=np.random.default_rng(f).normal(0,.007,(H,W,1))
+    a=1-(1-a)*(1-h*np.array([.035,.008,.012] if t<g0 else [.008,.03,.016])); a*=np.clip(1.06-.42*d,0,1)[...,None]; a+=np.random.default_rng(f).normal(0,.007,(H,W,1))
     im=Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
     for s in T['scenes']:
         for i,(u,v,w) in enumerate(s['words']):

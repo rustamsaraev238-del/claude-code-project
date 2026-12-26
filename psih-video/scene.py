@@ -36,7 +36,7 @@ M=dict(
  con=mat('con',(.17,.13,.145),px=.07), cond=mat('cond',(.06,.045,.055),px=.07), wall=mat('wall',(.13,.08,.09),px=.16), rack=mat('rack',(.13,.075,.08),px=.08),
  wood=mat('wood',(.36,.18,.08),px=.08), red=mat('red',(.85,.02,.015),rough=.35,emit=.35,px=.07),
  bR=mat('bR',(.95,.05,.02),emit=1.3,px=.05), bG=mat('bG',(.05,.75,.13),emit=1.1,px=.05), bY=mat('bY',(.95,.48,.04),emit=1.2,px=.05),
- sign=mat('sign',(1,.97,.93),emit=9,var=0), signb=mat('signb',(.012,.012,.016)), beacon=mat('beacon',(1,.05,.02),emit=9,var=.05))
+ sign=mat('sign',(.94,.97,1),emit=16,var=0), signb=mat('signb',(.016,.017,.017),var=.1,rough=1), beacon=mat('beacon',(1,.05,.02),emit=9,var=.05))
 def obj(name,vs,fs,m,par=None,loc=(0,0,0),rot=(0,0,0)):
     me=bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in vs],[],fs); me.update()
     import bmesh
@@ -240,10 +240,18 @@ def frame(w,h,r):
     for k in range(7): a=-k*math.pi/12; P.append((w-r+r*math.cos(a),-h+r+r*math.sin(a)))
     P.append((-w,-h)); return P
 SG=empty((0,2.0,2.42))
-o=frame(1.18,.36,.2); i_=frame(1.135,.315,.16); n=len(o)
-pb=frame(1.27,.45,.24); obj('panel',[(x,0,z) for x,z in pb]+[(x,.12,z) for x,z in pb],[tuple(range(n)),tuple(range(n,2*n))]+[(k,(k+1)%n,n+(k+1)%n,n+k) for k in range(n)],'signb',SG)
+# the panel ignores coloured scene light so that it stays neutral dark grey like the real sign
+q=next(x for x in M['signb'].node_tree.nodes if x.type=='BSDF_PRINCIPLED')
+for l in list(q.inputs['Base Color'].links)+list(q.inputs['Emission Color'].links): M['signb'].node_tree.links.remove(l)
+q.inputs['Base Color'].default_value=(0,0,0,1); q.inputs['Specular IOR Level'].default_value=0; q.inputs['Emission Color'].default_value=(.95,1,.98,1); q.inputs['Emission Strength'].default_value=.022
+o=frame(1.29,.315,.17); i_=frame(1.220,.245,.105); n=len(o)
+obj('panel',[(x,0,z) for x,z in o]+[(x,.12,z) for x,z in o],[tuple(range(n)),tuple(range(n,2*n))]+[(k,(k+1)%n,n+(k+1)%n,n+k) for k in range(n)],'signb',SG)
 obj('frame',[(x,-.03,z) for x,z in o]+[(x,-.03,z) for x,z in i_],[(k,(k+1)%n,n+(k+1)%n,n+k) for k in range(n)],'sign',SG)
-cu=bpy.data.curves.new('t','FONT'); cu.body='S.MOTORS'; cu.font=bpy.data.fonts.load(D+'/fonts/russo.ttf'); cu.size=.45; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.extrude=.02; cu.materials.append(M['sign'])
+# letters traced from the company logo (trace_logo.py)
+cu=bpy.data.curves.new('t','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=.015; cu.materials.append(M['sign'])
+for q in json.load(open(D+'/sign.json')):
+    sp=cu.splines.new('POLY'); sp.points.add(len(q)-1); sp.use_cyclic_u=True
+    for a,(x,y) in zip(sp.points,q): a.co=(x*2.19,y*2.19*1.08,0,1)
 t=bpy.data.objects.new('t',cu); col.objects.link(t); t.parent=SG; t.location=(0,-.04,0); t.rotation_euler=(math.pi/2,0,0)
 for x in(-.8,.8): box((x,2.06,4.2),(.04,.04,2.8),'cond')
 # beacons
@@ -278,7 +286,7 @@ def light(g,t,alarm):
     bg.inputs[0].default_value=(*mix(RED['w'],GRN['w']),1); bcV.inputs[0].default_value=mix((1,.05,.02),(.05,1,.25))
 # ---------- camera & render settings
 cd=bpy.data.cameras.new('c'); cam=bpy.data.objects.new('c',cd); col.objects.link(cam); sc.camera=cam; cd.sensor_fit='VERTICAL'; cd.sensor_height=24; cd.dof.use_dof=True
-def shoot(p,t,lens,roll=0,focus=None,f=.3):
+def shoot(p,t,lens,roll=0,focus=None,f=.75):
     cam.location=p; q=(V(t)-V(p)).to_track_quat('-Z','Y'); cam.rotation_euler=(q.to_matrix().to_4x4()@Matrix.Rotation(roll,4,'Z')).to_euler(); cd.lens=lens; cd.dof.focus_distance=(V(focus or t)-V(p)).length; cd.dof.aperture_fstop=f
 r=sc.render; r.engine='CYCLES'; r.resolution_x=720; r.resolution_y=1280
 c=sc.cycles; c.device='CPU'; c.use_denoising=True; c.max_bounces=3; c.use_adaptive_sampling=True; c.adaptive_threshold=.05
@@ -314,7 +322,7 @@ def setup(fr):
     if i=='wide':
         k=math.sin(t*7); pose(P_,(0,0,0,0),(.02,.05*k,.22*math.sin(t*5)),(.05*k,0),arms=('panicL','panicR'),**pn)
         for n,q in(('panicL',-1),('panicR',1)): P_.arm[n][0].location=(q*(-.05),0,.10*math.sin(t*15+q)+.16*talkP); P_.arm[n][1].rotation_euler=(RT(-.10,'X')@RT(math.pi-q*(.16+.10*math.sin(t*19)),'Y')).to_euler()
-        q=.012+.045*talkP; dx,dz=q*math.sin(t*47),q*math.sin(t*39+1); shoot((dx,-6.3+.75*u,-.10+dz),(dx*.5,0,-.17+.10*u+dz*.5),33.5,.012*math.sin(t*11)+.02*talkP*math.sin(t*31))
+        q=.012+.045*talkP; dx,dz=q*math.sin(t*47),q*math.sin(t*39+1); shoot((dx,-6.3+.5*u,-.10+dz),(dx*.5,0,-.05+.07*u+dz*.5),33.5,.012*math.sin(t*11)+.02*talkP*math.sin(t*31))
     elif i=='face':
         q=.055 if int(l*3.2)%2 else -.055; pose(P_,(0,0,0,0),(.03,.06,.10*(1 if q>0 else -1)),(q,-.01),arms=('panicL','panicR'),**pn)
         shoot((.12,-3.3+.35*u,.42),(.0,-.2,.54),40,.07-.03*u,(0,-.4,.6),.45)
@@ -328,8 +336,8 @@ def setup(fr):
     elif i=='boss':
         pose(M_,(0,.0,0,-.10+.06*u),(-.05,.05,.12-.14*es(l/1.6)),(.02,0),lid=18,brow=(0,.05*es(l/.6)),mouth=talkM,vis=vM,arms=('downL','palmR'),t=t,nod=1)
         M_.arm['palmR'][0].location=(0,0,-.35*(1-es(l/.5))); shoot((-.35+.25*u,-5.7+.4*u,-.45),(0,0,-.02),33.5,.02)
-    elif i=='engine': HE.rotation_euler=(0,0,-.55+.5*u); shoot((-.45+.3*u,-6.3+.4*u,.55),(0,-.6,.42),33.5,.03,(0,-1.1,-.2),.4)
-    elif i=='gearbox': HG.rotation_euler=(0,0,.75-.65*u); shoot((.45-.3*u,-6.3+.4*u,.55),(0,-.6,.42),33.5,-.03,(0,-1.0,-.2),.4)
+    elif i=='engine': HE.rotation_euler=(0,0,-.55+.5*u); shoot((-.45+.3*u,-6.3+.4*u,.55),(0,-.6,.42),33.5,.03,(0,-1.1,-.2),.8)
+    elif i=='gearbox': HG.rotation_euler=(0,0,.75-.65*u); shoot((.45-.3*u,-6.3+.4*u,.55),(0,-.6,.42),33.5,-.03,(0,-1.0,-.2),.8)
     elif i=='two':
         pose(P_,(-.72,.0,-.08,.22),(.0,.10,.42),(.05,.01),lid=28,brow=.04,mouth=talkP,vis=vP,arms=('downL','downR'),t=t)
         pose(M_,(.74,.12,.08,-.2),(-.04,.04,-.12),(.0,0),lid=16,brow=0,arms=('downL','downR'),t=t); shoot((0,-7.1+.2*u,.05),(0,0,-.10),33.5)
