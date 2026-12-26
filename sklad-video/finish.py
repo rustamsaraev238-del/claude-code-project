@@ -34,7 +34,7 @@ def comp(fd,i):
         if t>16.62:   # slow push-in on the frozen selfie
             z=1+.05*min(1,(t-16.62)/.98);w,h=W/z,HH/z;im=im.resize((W,HH),Image.BICUBIC,box=((W-w)/2,(HH-h)/2,(W+w)/2,(HH+h)/2))
         im.alpha_composite(rec)
-    im.alpha_composite(title)
+    if not 5.0<=t<5.94:im.alpha_composite(title)   # the store-room door sign is there
     for a,b,s in SUBS:
         if a<=t<b:
             o=SI[s];k=min(1,(t-a)/.1);z=.86+.14*k
