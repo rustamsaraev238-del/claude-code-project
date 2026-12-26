@@ -118,11 +118,11 @@ class Mouth:
             for i,q in enumerate(T):
                 x=(i-2.5)/2.5*w*.74; g=zu(x)-zl(x); h=min(.052,g*.47)*amt; q.hide_render=not open_ or h<.008
                 z=zu(x)-h/2 if row==0 else zl(x)+h/2; q.scale=(w*.74/2.5/.04*.93,.5,max(.01,h/.04)); q.location=(x,Y(x,-.020,z),z)
-def viseme(sn,fr):  # letters of the line spread over the voiced frames -> mouth shape for this frame
-    a,b=int(sn['v0']*12),int(math.ceil((sn['v0']+sn['vd'])*12)); mo=T['mouth']; on=[f for f in range(a,min(b,len(mo))) if mo[f]>.10]
-    if fr not in on: return None
-    L=[LET.get(q,'C') for q in sn['say'].lower() if q.isalpha() and q not in 'ьъ']; k=len(L)/len(on); i=on.index(fr); q=L[int(i*k):max(int(i*k)+1,int((i+1)*k))]
-    pr='AOEUMIFC'; q=min(q,key=pr.index); n=L[min(len(L)-1,int((i+1)*k))]; g=.75+.45*mo[fr]
+def viseme(sn,fr):  # letters of each word spread over its spoken time -> mouth shape for this frame
+    t=(fr+.5)/12; mo=T['mouth']; W=[q for q in sn['say'] if q[0]<=t<q[1]]
+    if not W or mo[fr]<.05: return None
+    a,b,w=W[0]; L=[LET.get(q,'C') for q in w if q not in 'ьъ']; p=lambda x:min(len(L)-1,max(0,int((x-a)/(b-a)*len(L)))); i=p(t); q=L[p(t-.042):p(t+.042)+1]
+    pr='AOEUMIFC'; q=min(q,key=pr.index); n=L[min(len(L)-1,i+1)]; g=.75+.45*mo[fr]
     v=[.82*x+.18*y for x,y in zip(VIS[q],VIS[n])] if q!='M' else list(VIS['M']); v[1]*=g*(1.3 if sn['who']=='P' else 1.1); return v
 def character(kind):
     P=kind=='P'; c=Char(); random.seed(4 if P else 11)
@@ -313,8 +313,8 @@ def setup(fr):
     pn=dict(t=t,mouth=talkP,jit=1,vis=vP,rest_=(.150+.012*(fr%2),0,0,0,0))
     if i=='wide':
         k=math.sin(t*7); pose(P_,(0,0,0,0),(.02,.05*k,.22*math.sin(t*5)),(.05*k,0),arms=('panicL','panicR'),**pn)
-        for n,q in(('panicL',-1),('panicR',1)): P_.arm[n][0].location=(q*(-.05),0,.10*math.sin(t*15+q)+.06*talkP); P_.arm[n][1].rotation_euler=(RT(-.10,'X')@RT(math.pi-q*(.16+.10*math.sin(t*19)),'Y')).to_euler()
-        shoot((0,-6.3+.35*u,-.10),(0,0,-.17),33.5)
+        for n,q in(('panicL',-1),('panicR',1)): P_.arm[n][0].location=(q*(-.05),0,.10*math.sin(t*15+q)+.16*talkP); P_.arm[n][1].rotation_euler=(RT(-.10,'X')@RT(math.pi-q*(.16+.10*math.sin(t*19)),'Y')).to_euler()
+        q=.012+.045*talkP; dx,dz=q*math.sin(t*47),q*math.sin(t*39+1); shoot((dx,-6.3+.75*u,-.10+dz),(dx*.5,0,-.17+.10*u+dz*.5),33.5,.012*math.sin(t*11)+.02*talkP*math.sin(t*31))
     elif i=='face':
         q=.055 if int(l*3.2)%2 else -.055; pose(P_,(0,0,0,0),(.03,.06,.10*(1 if q>0 else -1)),(q,-.01),arms=('panicL','panicR'),**pn)
         shoot((.12,-3.3+.35*u,.42),(.0,-.2,.54),40,.07-.03*u,(0,-.4,.6),.45)

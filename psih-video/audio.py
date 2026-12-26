@@ -1,22 +1,20 @@
-# Voices script.json with Piper, adds music and effects, writes audio.wav and timing.json.
-# Usage: python audio.py <folder with dmitri.onnx and denis.onnx>
-import json,sys,wave,subprocess,io,numpy as np
-from piper import PiperVoice,SynthesisConfig
-SR=44100; rng=np.random.default_rng(2); D=sys.argv[1]
-V={'P':PiperVoice.load(D+'/dmitri.onnx'),'M':PiperVoice.load(D+'/denis.onnx')}
-FX={'P':'asetrate=22050*1.13,aresample=44100,highpass=f=110,acompressor=threshold=-20dB:ratio=3:makeup=2','M':'asetrate=22050*0.93,aresample=44100,bass=g=3:f=130,acompressor=threshold=-20dB:ratio=3:makeup=2'}
-SP={'P':.98,'M':.90}
-def say(w,t):
-    b=io.BytesIO()
-    with wave.open(b,'wb') as f: V[w].synthesize_wav(t,f,syn_config=SynthesisConfig(length_scale=SP[w],noise_scale=.6,noise_w_scale=.7))
-    r=subprocess.run(['ffmpeg','-v','error','-i','-','-af',FX[w],'-ac','1','-ar',str(SR),'-f','f32le','-'],input=b.getvalue(),capture_output=True,check=True).stdout
-    a=np.frombuffer(r,'<f4').astype(float); i=np.where(abs(a)>.02*abs(a).max())[0]; a=a[max(0,i[0]-600):i[-1]+1800]; return a/abs(a).max()*.9
+# Cuts the recorded voices by script.json, adds music and effects, writes audio.wav and timing.json.
+# To change the voices, replace ozvuchka/*.mp3 and update "cut" and the word times (seconds in the recording) in script.json.
+import json,wave,subprocess,numpy as np
+SR=44100; rng=np.random.default_rng(2)
+def rec(f,fx):
+    r=subprocess.run(['ffmpeg','-v','error','-i','ozvuchka/'+f,'-af',fx,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout
+    a=np.frombuffer(r,'<f4').astype(float); return a*.17/np.sqrt((a[abs(a)>.02]**2).mean())
+V={'P':rec('panika.mp3','highpass=f=90,acompressor=threshold=-20dB:ratio=3:attack=6:release=90'),'M':rec('menedzher.mp3','highpass=f=60,acompressor=threshold=-24dB:ratio=3:attack=8:release=120')}
 sc=json.load(open('script.json')); t=0; out=[]; clips=[]
 for s in sc:
-    a=say(s['who'],s['say']); d=len(a)/SR; v0=t+s['pre']; words=[]; W=s['sub'].split(); L=[len(w)+1.5 for w in W]; c=v0
-    for w,l in zip(W,L): e=c+d*l/sum(L); words.append([round(c,3),round(e,3),w]); c=e
-    clips.append((v0,a)); T=s['pre']+d+s['post']; T=round(T*12)/12
-    out.append(dict(id=s['id'],who=s['who'],say=s['say'],t=round(t,4),d=round(T,4),v0=round(v0,3),vd=round(d,3),words=words)); t+=T
+    c0,c1=s['cut']; a=V[s['who']][int(c0*SR):int(c1*SR)].copy(); k=int(.012*SR); a[:k]*=np.linspace(0,1,k); a[-k:]*=np.linspace(1,0,k)
+    d=len(a)/SR; v0=t+s['pre']; clips.append((v0,a)); say=[[round(v0+x-c0,3),round(v0+y-c0,3),w] for w,x,y in s['words']]; words=[]
+    for x,y,w in say:
+        if w=='моторс': words[-1]=[words[-1][0],y,'S.Motors']
+        else: words.append([x,y,w])
+    T=round((s['pre']+d+s['post'])*12)/12
+    out.append(dict(id=s['id'],who=s['who'],t=round(t,4),d=round(T,4),v0=round(v0,3),vd=round(say[-1][1]-v0,3),say=say,words=words if s['subs'] else [])); t+=T
 N=int(t*SR); vo=np.zeros(N+SR); fx=vo.copy(); mu=vo.copy(); tt=lambda d:np.arange(int(d*SR))/SR
 def add(b,at,a,g=1): i=max(0,int(at*SR)); a=a[:max(0,len(b)-i)]; b[i:i+len(a)]+=a*g
 for c,a in clips: add(vo,c,a)
@@ -43,7 +41,7 @@ for s in out[1:]: add(fx,s['t']-.14,whoosh(),.28)
 for k in('engine','gearbox'): add(fx,Q[k]['t']+.05,thump(42),.9)
 add(fx,g0+.02,bell(523),.3); add(fx,e0+.15,bell(659),.35); add(fx,e0+.3,bell(988),.25); add(fx,Q['smirk']['v0']+Q['smirk']['vd']+.05,thump(55),.7)
 env=np.convolve(abs(vo),np.ones(3528)/3528,'same')
-m=(vo+fx*.6/(1+env*4)+mu*.55/(1+env*6))[:N]; k=int(.5*SR); m[-k:]*=np.linspace(1,0,k); m=np.tanh(m*1.1); m*=.89/abs(m).max()
+m=(vo+fx*.6/(1+env*4)+mu*.55/(1+env*6))[:N]; k=int(.5*SR); m[-k:]*=np.linspace(1,0,k); m=np.tanh(m*1.25); m*=.89/abs(m).max()
 with wave.open('audio.wav','wb') as w: w.setparams((1,2,SR,0,'NONE','')); w.writeframes((m*32767).astype('<i2').tobytes())
 n=int(round(t*12)); e=[float(env[min(N-1,int((i+.5)/12*SR))]) for i in range(n)]; M=max(e)
 json.dump(dict(dur=t,frames=n,mouth=[round(min(1,v/M*1.3),3) for v in e],scenes=out),open('timing.json','w'),ensure_ascii=False,indent=1)

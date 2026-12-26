@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds the video. Needs ffmpeg and python with bpy, piper-tts, numpy, pillow.
-# Usage: PYTHON=... ./build.sh <folder with Piper voices dmitri.onnx, denis.onnx> [work dir]
+# Builds the video. Needs ffmpeg and python with bpy, numpy, pillow.
+# Usage: PYTHON=... ./build.sh [work dir]
 # QUALITY="percent samples" sets the render size, default "67 10"; use "50 8" for a draft.
 # Finished frames in the work dir are reused; use a new work dir after changing the scene or script.
 set -euo pipefail
-cd "$(dirname "$0")"; PY="${PYTHON:-python3}"; W="${2:-$(mktemp -d)}"; mkdir -p "$W/raw"
-[ -f audio.wav ] || "$PY" audio.py "$1"
+cd "$(dirname "$0")"; PY="${PYTHON:-python3}"; W="${1:-$(mktemp -d)}"; mkdir -p "$W/raw"
+"$PY" audio.py
 n=$("$PY" -c 'import json;print(json.load(open("timing.json"))["frames"])')
 "$PY" scene.py "$W/raw" ${QUALITY:-67 10} $(seq 0 2 $((n-1))) > "$W/a.log" 2>&1 & a=$!
 "$PY" scene.py "$W/raw" ${QUALITY:-67 10} $(seq 1 2 $((n-1))) > "$W/b.log" 2>&1 & b=$!
