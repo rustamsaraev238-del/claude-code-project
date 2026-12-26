@@ -144,7 +144,7 @@ def pen(i):
     c,t=up(*q['cap'][i],dep(q['cap'][i])),up(*q['tip'][i],dep(q['tip'][i])); ax=(t-c).normalized()
     tube([c-ax*.09,c],lambda x:r*1.08,b1); tube([c,c+ax*.006],lambda x:r*1.12,b2); tube([c+ax*.006,t-ax*.012],lambda x:r,b1); tube([t-ax*.014,t-ax*.009],lambda x:r*1.03,w); tube([t-ax*.008,t],lambda x:r*.95,b2)
 def fast():
-    c=bpy.context.scene.cycles; c.use_light_tree=False; c.diffuse_bounces=2; c.glossy_bounces=1; c.transmission_bounces=0; c.transparent_max_bounces=1; c.caustics_reflective=c.caustics_refractive=False
+    c=bpy.context.scene.cycles; c.use_light_tree=False; c.diffuse_bounces=1; c.glossy_bounces=1; c.transmission_bounces=0; c.transparent_max_bounces=1; c.caustics_reflective=c.caustics_refractive=False
 def setup():
     reset(); room(); base=set(bpy.data.objects)
     torso(); tr=[o for o in bpy.data.objects if o not in base]; bpy.context.view_layer.update(); b2=set(bpy.data.objects)
